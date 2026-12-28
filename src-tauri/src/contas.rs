@@ -1,8 +1,9 @@
 // Login nas contas da Epic e da GOG (OAuth) e lista de todos os jogos comprados
 use crate::{api, Jogo};
 use serde_json::{json, Map, Value};
-use std::{collections::{HashMap, HashSet}, fs, path::PathBuf, sync::{mpsc, Mutex}, time::Duration};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::{mpsc, Mutex}, time::Duration};
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
+use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
 // Mesmos clientes públicos usados pelo Legendary/Heroic (Epic) e pelo GOG Galaxy
 const EPIC_BASIC: &str = "Basic MzRhMDJjZjhmNDQxNGUyOWIxNTkyMTg3NmRhMzZmOWE6ZGFhZmJjY2M3Mzc3NDUwMzlkZmZlNTNkOTRmYzc2Y2Y=";
@@ -144,9 +145,194 @@ fn resumo_epic(it: &Value) -> Value {
     })
 }
 
+// ---------- EGL v2 (com.epicgames.eglv2) ----------
+fn ler_json(p: &Path) -> Option<Value> {
+    serde_json::from_str(fs::read_to_string(p).ok()?.trim_start_matches('\u{feff}')).ok()
+}
+
+pub(crate) fn eglv2_dir() -> Option<PathBuf> {
+    if let Ok(p) = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Epic Games\\EpicGamesLauncher")
+        .and_then(|k| k.get_value::<String, _>("AppDataPath"))
+        .map(PathBuf::from)
+    {
+        if p.join("installations.jsonl").is_file() || p.join("cache").is_dir() {
+            return Some(p);
+        }
+    }
+    let p = PathBuf::from(std::env::var("LOCALAPPDATA").ok()?).join("com.epicgames.eglv2");
+    p.is_dir().then_some(p)
+}
+
+fn eglv2_catalogo(eg: &Path) -> Map<String, Value> {
+    let mut out = Map::new();
+    let Some(j) = ler_json(&eg.join("cache/prod/catalog-cache.json")) else { return out };
+    if let Some(items) = j["items"].as_object() {
+        for (id, entry) in items {
+            if entry["item"].is_object() {
+                out.insert(id.clone(), resumo_epic(&entry["item"]));
+            }
+        }
+    }
+    out
+}
+
+fn eglv2_horas(eg: &Path) -> HashMap<String, u64> {
+    let mut m = HashMap::new();
+    let Ok(accs) = fs::read_dir(eg.join("cache/prod/account")) else { return m };
+    for acc in accs.flatten() {
+        let Some(j) = ler_json(&acc.path().join("playtime-cache.json")) else { continue };
+        for p in j["items"].as_array().into_iter().flatten() {
+            if let (Some(app), Some(t)) = (p["artifactId"].as_str(), p["totalTime"].as_u64()) {
+                m.entry(app.to_string()).and_modify(|v: &mut u64| *v = (*v).max(t)).or_insert(t);
+            }
+        }
+    }
+    m
+}
+
+fn eglv2_tamanhos(eg: &Path) -> HashMap<String, u64> {
+    let mut m = HashMap::new();
+    let Some(j) = ler_json(&eg.join("cache/disk-size-cache.json")) else { return m };
+    for e in j["entries"].as_array().into_iter().flatten() {
+        let Some(bytes) = e["bytes"].as_u64().or_else(|| e["bytes"].as_f64().map(|b| b as u64)) else { continue };
+        if let Some(id) = e["app_id"]["itemId"].as_str().filter(|s| !s.is_empty()) {
+            m.insert(id.to_string(), bytes);
+        }
+        if let Some(app) = e["app_id"]["appName"].as_str().filter(|s| !s.is_empty()) {
+            m.insert(app.to_string(), bytes);
+        }
+    }
+    m
+}
+
+fn eglv2_recs(eg: &Path) -> Vec<Value> {
+    let mut recs = vec![];
+    let mut vistos = HashSet::new();
+    let Ok(accs) = fs::read_dir(eg.join("cache/prod/account")) else { return recs };
+    for acc in accs.flatten() {
+        let Some(j) = ler_json(&acc.path().join("library-cache.json")) else { continue };
+        for it in j["items"].as_array().into_iter().flatten() {
+            let (Some(ns), Some(id)) = (it["appId"]["namespaceId"].as_str(), it["appId"]["itemId"].as_str()) else { continue };
+            if ns == "ue" || !vistos.insert(id.to_string()) { continue; }
+            let app = it["appId"]["appName"].as_str().filter(|a| !a.is_empty()).unwrap_or(id);
+            recs.push(json!({ "namespace": ns, "catalogItemId": id, "appName": app }));
+        }
+    }
+    recs
+}
+
+pub(crate) fn epic_eglv2() -> Vec<Jogo> {
+    let Some(eg) = eglv2_dir() else { return vec![] };
+    let Ok(txt) = fs::read_to_string(eg.join("installations.jsonl")) else { return vec![] };
+    let mut inst: HashMap<String, Value> = HashMap::new();
+    for line in txt.lines() {
+        let line = line.trim_start_matches('\u{feff}').trim();
+        if line.is_empty() { continue; }
+        let Ok(v) = serde_json::from_str::<Value>(line) else { continue };
+        let Some(id) = v["installationId"].as_str() else { continue };
+        if v["deleted"] == true {
+            inst.remove(id);
+        } else {
+            inst.insert(id.to_string(), v);
+        }
+    }
+
+    let cat = eglv2_catalogo(&eg);
+    let horas = eglv2_horas(&eg);
+    let tams = eglv2_tamanhos(&eg);
+    let cache_atual = meta();
+    let seed: Vec<(String, Value)> = cat.iter()
+        .filter(|(id, _)| !cache_atual.contains_key(&format!("epic:{id}")))
+        .map(|(id, v)| (format!("epic:{id}"), v.clone()))
+        .collect();
+    let cache = gravar_meta(seed);
+
+    inst.values().filter_map(|e| {
+        let ns = e["namespace"].as_str().unwrap_or("");
+        if ns.is_empty() || ns == "ue" { return None; }
+        let dir = e["dir"].as_str().unwrap_or("");
+        let p = Path::new(dir);
+        if dir.is_empty() || !p.is_dir() { return None; }
+        let exe = e["launchExecutable"].as_str().unwrap_or("");
+        if !(e["complete"] == true || e["version"].is_string() || (!exe.is_empty() && p.join(exe).is_file())) {
+            return None;
+        }
+        let id = e["itemId"].as_str().unwrap_or("");
+        let app = e["artifactId"].as_str().filter(|a| !a.is_empty()).unwrap_or(id);
+        if app.is_empty() { return None; }
+        let m = (!id.is_empty()).then(|| cat.get(id).or_else(|| cache.get(&format!("epic:{id}")))).flatten();
+        if m.is_some_and(|m| m["jogo"] == false) { return None; }
+        let nome = m.and_then(|m| texto(m, "nome"))
+            .or_else(|| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| app.to_string());
+        let bytes = (!id.is_empty()).then(|| tams.get(id)).flatten().or_else(|| tams.get(app)).copied();
+        let alvo = if !id.is_empty() {
+            format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=launch&silent=true")
+        } else {
+            format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true")
+        };
+        Some(Jogo {
+            chave: format!("epic:{app}"),
+            nome,
+            launcher: "Epic",
+            instalado: true,
+            bytes,
+            disco: crate::disco(p),
+            pasta: dir.to_string(),
+            alvo,
+            minutos: horas.get(app).map(|s| (s / 60) as u32),
+            capa: m.and_then(|m| texto(m, "capa")),
+            hero: m.and_then(|m| texto(m, "hero")),
+            logo: m.and_then(|m| texto(m, "logo")),
+            dev: m.and_then(|m| lista(m, "dev")),
+            lancamento: m.and_then(|m| texto(m, "data")),
+            instalar: (!id.is_empty()).then(|| format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")),
+            catalogo: (!id.is_empty()).then(|| id.to_string()),
+            ..Default::default()
+        })
+    }).collect()
+}
+
+fn montar_epic(recs: &[Value], horas: &HashMap<String, u64>, cache: &Map<String, Value>) -> Vec<Jogo> {
+    let mut vistos = HashSet::new();
+    recs.iter().filter_map(|r| {
+        let (ns, id) = (r["namespace"].as_str()?, r["catalogItemId"].as_str()?);
+        let app = r["appName"].as_str().filter(|a| !a.is_empty()).unwrap_or(id);
+        let m = cache.get(&format!("epic:{id}"))?;
+        if m["jogo"] != true { return None; }
+        let nome = texto(m, "nome")?;
+        if !vistos.insert(nome.to_lowercase()) { return None; }
+        Some(Jogo {
+            chave: format!("epic:{app}"), nome, launcher: "Epic", instalado: false,
+            minutos: horas.get(app).map(|s| (s / 60) as u32),
+            capa: texto(m, "capa"), hero: texto(m, "hero"), logo: texto(m, "logo"), dev: lista(m, "dev"), lancamento: texto(m, "data"),
+            instalar: Some(format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")), catalogo: Some(id.into()),
+            ..Default::default()
+        })
+    }).collect()
+}
+
 #[tauri::command(async)]
 pub fn conta_epic() -> Result<Vec<Jogo>, String> {
-    let s = lido("epic").ok_or("Epic não conectada")?;
+    let eg = eglv2_dir();
+    let Some(s) = lido("epic") else {
+        if let Some(eg) = eg {
+            let recs = eglv2_recs(&eg);
+            if !recs.is_empty() {
+                let cat = eglv2_catalogo(&eg);
+                let cache_atual = meta();
+                let seed: Vec<(String, Value)> = cat.iter()
+                    .filter(|(id, _)| !cache_atual.contains_key(&format!("epic:{id}")))
+                    .map(|(id, v)| (format!("epic:{id}"), v.clone()))
+                    .collect();
+                let cache = gravar_meta(seed);
+                let horas = eglv2_horas(&eg);
+                return Ok(montar_epic(&recs, &horas, &cache));
+            }
+        }
+        return Err("Epic não conectada".into());
+    };
     let j = epic_token(&[("grant_type", "refresh_token"), ("refresh_token", s["refresh"].as_str().unwrap_or(""))])
         .map_err(|e| format!("O login da Epic expirou, entre de novo em ⚙ > Conta ({e})"))?;
     let tk = j["access_token"].as_str().unwrap_or("").to_string();
@@ -162,41 +348,58 @@ pub fn conta_epic() -> Result<Vec<Jogo>, String> {
     recs.retain(|r| r["namespace"].as_str().is_some_and(|n| n != "ue") && r["catalogItemId"].is_string());
 
     // Horas registradas pela própria Epic
-    let horas: HashMap<String, u64> = get(&format!("{EPIC_LIB}/playtime/account/{conta}/all"), &tk, &[]).ok()
+    let mut horas: HashMap<String, u64> = get(&format!("{EPIC_LIB}/playtime/account/{conta}/all"), &tk, &[]).ok()
         .and_then(|v| v.as_array().cloned()).unwrap_or_default().iter()
         .filter_map(|p| Some((p["artifactId"].as_str()?.to_string(), p["totalTime"].as_u64()?))).collect();
 
+    // Complementa com os caches locais do EGL v2 (biblioteca, horas e catálogo)
+    let mut cache = meta();
+    if let Some(eg) = eg {
+        for (app, t) in eglv2_horas(&eg) {
+            horas.entry(app).and_modify(|v| *v = (*v).max(t)).or_insert(t);
+        }
+        let ja_ids: HashSet<String> = recs.iter().filter_map(|r| r["catalogItemId"].as_str().map(String::from)).collect();
+        for r in eglv2_recs(&eg) {
+            if let Some(id) = r["catalogItemId"].as_str() {
+                if !ja_ids.contains(id) { recs.push(r); }
+            }
+        }
+        let cat = eglv2_catalogo(&eg);
+        let seed: Vec<(String, Value)> = cat.iter()
+            .filter(|(id, _)| !cache.contains_key(&format!("epic:{id}")))
+            .map(|(id, v)| (format!("epic:{id}"), v.clone()))
+            .collect();
+        cache = gravar_meta(seed);
+    }
+
     // Nome, capas e detalhes pelo catálogo (só o que ainda não está no cache)
-    let cache = meta();
     let mut por_ns: HashMap<String, Vec<String>> = HashMap::new();
     for r in &recs {
         let id = r["catalogItemId"].as_str().unwrap_or("");
-        if !cache.contains_key(&format!("epic:{id}")) { por_ns.entry(r["namespace"].as_str().unwrap_or("").into()).or_default().push(id.into()); }
+        if !cache.contains_key(&format!("epic:{id}")) {
+            let list = por_ns.entry(r["namespace"].as_str().unwrap_or("").into()).or_default();
+            if !list.iter().any(|x| x == id) { list.push(id.into()); }
+        }
     }
     let grupos: Vec<(String, Vec<String>)> = por_ns.into_iter().flat_map(|(ns, ids)| ids.chunks(50).map(|c| (ns.clone(), c.to_vec())).collect::<Vec<_>>()).collect();
-    let novos = paralelo(&grupos, |(ns, ids)| {
-        get(&format!("https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace/{ns}/bulk/items"), &tk,
-            &[("id", &ids.join(",")), ("includeDLCDetails", "true"), ("includeMainGameDetails", "true"), ("country", "BR"), ("locale", "pt-BR")]).ok()
+    let buscar = |ns: &str, slice: &[String]| -> Option<Value> {
+        let mut qs: Vec<(&str, &str)> = slice.iter().map(|id| ("id", id.as_str())).collect();
+        qs.extend_from_slice(&[("includeDLCDetails", "true"), ("includeMainGameDetails", "true"), ("country", "BR"), ("locale", "pt-BR")]);
+        get(&format!("https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace/{ns}/bulk/items"), &tk, &qs).ok()
+    };
+    let novos = paralelo(&grupos, |(ns, ids)| -> Vec<Value> {
+        if let Some(v) = buscar(ns, ids) {
+            return vec![v];
+        }
+        if ids.len() > 1 {
+            return ids.iter().filter_map(|id| buscar(ns, std::slice::from_ref(id))).collect();
+        }
+        vec![]
     });
     let novos: Vec<(String, Value)> = novos.into_iter().flatten().filter_map(|m| m.as_object().cloned()).flatten().map(|(id, it)| (format!("epic:{id}"), resumo_epic(&it))).collect();
     let cache = gravar_meta(novos);
 
-    let mut vistos = HashSet::new();
-    Ok(recs.iter().filter_map(|r| {
-        let (ns, id) = (r["namespace"].as_str()?, r["catalogItemId"].as_str()?);
-        let app = r["appName"].as_str().filter(|a| !a.is_empty()).unwrap_or(id);
-        let m = cache.get(&format!("epic:{id}"))?;
-        if m["jogo"] != true { return None; }
-        let nome = texto(m, "nome")?;
-        if !vistos.insert(nome.to_lowercase()) { return None; }
-        Some(Jogo {
-            chave: format!("epic:{app}"), nome, launcher: "Epic", instalado: false,
-            minutos: horas.get(app).map(|s| (s / 60) as u32),
-            capa: texto(m, "capa"), hero: texto(m, "hero"), logo: texto(m, "logo"), dev: lista(m, "dev"), lancamento: texto(m, "data"),
-            instalar: Some(format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")), catalogo: Some(id.into()),
-            ..Default::default()
-        })
-    }).collect())
+    Ok(montar_epic(&recs, &horas, &cache))
 }
 
 // ---------- GOG ----------

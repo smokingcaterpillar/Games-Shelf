@@ -244,7 +244,7 @@ document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{document.querySe
 $("fechar").onclick=()=>$("painel").hidden=true;
 // Junta a lista das contas com a local: completa o que falta (capas, horas, detalhes) sem duplicar
 const nrm=s=>(s||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
-function misturar(base,lst){const m=new Map(base.map(j=>[j.chave,j]));for(const j of lst){const o=m.get(j.chave)||base.find(b=>b.launcher===j.launcher&&b.instalado&&((j.catalogo&&b.catalogo===j.catalogo)||nrm(b.nome)===nrm(j.nome)));if(!o){base.push(j);m.set(j.chave,j)}else{if(o.chave!==j.chave&&j.nome)o.nome=j.nome;for(const k of["capa","hero","logo","dev","lancamento","minutos","instalar","catalogo"])o[k]??=j[k]}}}
+function misturar(base,lst){const m=new Map(base.map(j=>[j.chave,j]));for(const j of lst){const o=m.get(j.chave)||base.find(b=>b.launcher===j.launcher&&b.instalado&&((j.catalogo&&b.catalogo===j.catalogo)||nrm(b.nome)===nrm(j.nome)));if(!o){base.push(j);m.set(j.chave,j)}else{if(j.nome)o.nome=j.nome;if(j.minutos!=null)o.minutos=Math.max(o.minutos||0,j.minutos);for(const k of["capa","hero","logo","dev","lancamento","instalar","catalogo"])o[k]??=j[k]}}}
 async function mostrar(base){
  const arts=await invoke("artes_personalizadas").catch(()=>({}));
  todos=base.map(j=>{const a=arts[j.chave];return {...j,customCapa:a?.capa,customHero:a?.hero,customLogo:a?.logo}});

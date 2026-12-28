@@ -6,7 +6,7 @@ use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager};
 use serde::Serialize;
 use serde_json::Value;
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, process::Command, time::Duration};
-use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
+use winreg::{enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}, RegKey};
 
 #[derive(Serialize, Default)]
 struct Jogo { chave: String, nome: String, launcher: &'static str, appid: Option<u32>, minutos: Option<u32>, instalado: bool, bytes: Option<u64>, disco: String, ultimo: u32, pasta: String, #[serde(skip)] alvo: String,
@@ -55,24 +55,59 @@ fn steam() -> Vec<Jogo> {
 }
 
 fn epic() -> Vec<Jogo> {
-    let dados = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey("SOFTWARE\\WOW6432Node\\Epic Games\\EpicGamesLauncher")
-        .and_then(|k| k.get_value::<String, _>("AppDataPath")).map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data"));
-    let mut v: Vec<Jogo> = fs::read_dir(dados.join("Manifests")).into_iter().flatten().flatten().filter_map(|a| {
-        let j: Value = serde_json::from_str(fs::read_to_string(a.path()).ok()?.trim_start_matches('\u{feff}')).ok()?;
-        let app = j["AppName"].as_str()?;
-        if j["AppCategories"].as_array().is_some_and(|c| c.iter().any(|x| x == "addons" || x == "engines" || x == "plugins")) { return None; }
-        Some(Jogo { chave: format!("epic:{app}"), nome: j["DisplayName"].as_str()?.into(), launcher: "Epic", appid: None, minutos: None, instalado: true, bytes: j["InstallSize"].as_u64(), disco: disco(Path::new(j["InstallLocation"].as_str().unwrap_or(""))), ultimo: 0, pasta: j["InstallLocation"].as_str().unwrap_or("").into(), alvo: format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true"), catalogo: j["CatalogItemId"].as_str().map(String::from), ..Default::default() })
-    }).collect();
+    let mut v = contas::epic_eglv2();
+    let norm = |s: &str| s.replace('/', "\\").to_lowercase();
+    let ja_existe = |v: &[Jogo], chave: &str, cat: Option<&str>, pasta: &str| {
+        let np = norm(pasta);
+        v.iter().any(|x| x.chave == chave || (cat.is_some() && x.catalogo.as_deref() == cat) || (!np.is_empty() && norm(&x.pasta) == np))
+    };
+
+    let mut dirs = vec![PathBuf::from("C:\\ProgramData\\Epic\\EpicGamesLauncher\\Data")];
+    if let Ok(p) = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Epic Games\\EpicGamesLauncher")
+        .and_then(|k| k.get_value::<String, _>("AppDataPath"))
+        .map(PathBuf::from)
+    {
+        dirs.insert(0, p);
+    }
+    if let Ok(p) = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey("SOFTWARE\\WOW6432Node\\Epic Games\\EpicGamesLauncher")
+        .and_then(|k| k.get_value::<String, _>("AppDataPath"))
+        .map(PathBuf::from)
+    {
+        dirs.insert(0, p);
+    }
+
+    for dados in dirs {
+        for a in fs::read_dir(dados.join("Manifests")).into_iter().flatten().flatten() {
+            let Ok(txt) = fs::read_to_string(a.path()) else { continue };
+            let Ok(j) = serde_json::from_str::<Value>(txt.trim_start_matches('\u{feff}')) else { continue };
+            let Some(app) = j["AppName"].as_str() else { continue };
+            let Some(nome) = j["DisplayName"].as_str() else { continue };
+            if j["AppCategories"].as_array().is_some_and(|c| c.iter().any(|x| x == "addons" || x == "engines" || x == "plugins")) { continue; }
+            let loc = j["InstallLocation"].as_str().unwrap_or("");
+            let cid = j["CatalogItemId"].as_str();
+            let ns = j["CatalogNamespace"].as_str();
+            let chave = format!("epic:{app}");
+            if ja_existe(&v, &chave, cid, loc) { continue; }
+            let alvo = match (ns, cid) {
+                (Some(n), Some(c)) if !n.is_empty() && !c.is_empty() => format!("com.epicgames.launcher://apps/{n}%3A{c}%3A{app}?action=launch&silent=true"),
+                _ => format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true"),
+            };
+            v.push(Jogo { chave, nome: nome.into(), launcher: "Epic", appid: None, minutos: None, instalado: true, bytes: j["InstallSize"].as_u64(), disco: disco(Path::new(loc)), ultimo: 0, pasta: loc.into(), alvo, catalogo: cid.map(String::from), ..Default::default() });
+        }
+    }
+
     // Lista de instalados do próprio launcher: cobre jogos sem manifesto
     let dat = PathBuf::from(std::env::var("ProgramData").unwrap_or_else(|_| "C:\\ProgramData".into())).join("Epic\\UnrealEngineLauncher\\LauncherInstalled.dat");
     if let Some(j) = fs::read_to_string(dat).ok().and_then(|t| serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')).ok()) {
         for i in j["InstallationList"].as_array().into_iter().flatten() {
             let (Some(app), Some(loc)) = (i["AppName"].as_str(), i["InstallLocation"].as_str()) else { continue };
             let p = Path::new(loc);
-            if i["NamespaceId"] == "ue" || !p.is_dir() || v.iter().any(|x| x.chave == format!("epic:{app}")) { continue; }
+            let chave = format!("epic:{app}");
+            if i["NamespaceId"] == "ue" || !p.is_dir() || ja_existe(&v, &chave, None, loc) { continue; }
             let nome = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| app.into());
-            v.push(Jogo { chave: format!("epic:{app}"), nome, launcher: "Epic", instalado: true, disco: disco(p), pasta: loc.into(), alvo: format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true"), ..Default::default() });
+            v.push(Jogo { chave, nome, launcher: "Epic", instalado: true, disco: disco(p), pasta: loc.into(), alvo: format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true"), ..Default::default() });
         }
     }
     v

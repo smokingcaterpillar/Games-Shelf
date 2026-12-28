@@ -49,7 +49,8 @@ pub fn vigiar() {
             let mut t = sessoes();
             let agora = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
             for j in &jogos {
-                if sys.processes().values().any(|p| p.exe().is_some_and(|e| e.starts_with(&j.pasta))) {
+                let pasta = j.pasta.replace('/', "\\").to_lowercase();
+                if sys.processes().values().any(|p| p.exe().is_some_and(|e| e.to_string_lossy().replace('/', "\\").to_lowercase().starts_with(&pasta))) {
                     t[&j.chave] = json!({ "m": t[&j.chave]["m"].as_u64().unwrap_or(0) + 1, "u": agora });
                 }
             }
