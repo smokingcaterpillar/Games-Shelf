@@ -126,3 +126,112 @@ pub fn iniciar_com_windows(ligar: bool) -> Result<(), String> {
         k.set_value("BibliotecaJogos", &format!("\"{}\" --bandeja", exe.display())).map_err(|e| e.to_string())
     } else { let _ = k.delete_value("BibliotecaJogos"); let _ = abrir_uri; Ok(()) }
 }
+
+// ---------- Avaliações Steam (#24) — novo endpoint oficial WebAPI ----------
+#[tauri::command(async)]
+pub fn avaliacoes(id: u32) -> Value {
+    let url = format!("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?appid={id}&language=all&num_per_page=0");
+    api(url).map(|j| j["response"]["query_summary"].clone()).unwrap_or(Value::Null)
+}
+
+// ---------- Tempo para zerar (#4) — via API oficial IGDB (game_time_to_beats) ----------
+#[tauri::command(async)]
+pub fn hltb(nome: String) -> Value {
+    let n = nome.trim();
+    if n.is_empty() { return Value::Null; }
+    let Some((cid, sec)) = igdb_creds() else { return Value::Null };
+    let Ok(tok_resp) = ureq::post("https://id.twitch.tv/oauth2/token")
+        .timeout(Duration::from_secs(12))
+        .send_form(&[("client_id", &cid), ("client_secret", &sec), ("grant_type", "client_credentials")])
+        else { return Value::Null };
+    let Ok(tok_res) = tok_resp.into_json::<Value>() else { return Value::Null };
+    let Some(tk) = tok_res["access_token"].as_str() else { return Value::Null };
+    let safe = n.replace('"', "");
+    let Ok(g_resp) = ureq::post("https://api.igdb.com/v4/games")
+        .set("Client-ID", &cid)
+        .set("Authorization", &format!("Bearer {tk}"))
+        .timeout(Duration::from_secs(12))
+        .send_string(&format!("fields id,name; search \"{safe}\"; limit 1;"))
+        else { return Value::Null };
+    let Ok(games) = g_resp.into_json::<Value>() else { return Value::Null };
+    let Some(gid) = games.as_array().and_then(|a| a.first()).and_then(|g| g["id"].as_u64()) else { return Value::Null };
+    let Ok(t_resp) = ureq::post("https://api.igdb.com/v4/game_time_to_beats")
+        .set("Client-ID", &cid)
+        .set("Authorization", &format!("Bearer {tk}"))
+        .timeout(Duration::from_secs(12))
+        .send_string(&format!("fields hastily,normally,completely; where game_id = {gid}; limit 1;"))
+        else { return Value::Null };
+    let Ok(arr) = t_resp.into_json::<Value>() else { return Value::Null };
+    let Some(t) = arr.as_array().and_then(|a| a.first()) else { return Value::Null };
+    let hrs = |k: &str| { let s = t[k].as_f64().unwrap_or(0.0); if s > 0.0 { (s / 3600.0 * 10.0).round() / 10.0 } else { 0.0 } };
+    let (main, extra, comp) = (hrs("hastily"), hrs("normally"), hrs("completely"));
+    if main == 0.0 && extra == 0.0 && comp == 0.0 { return Value::Null; }
+    json!({ "fonte": "IGDB", "main": main, "extra": extra, "completionist": comp })
+}
+
+// ---------- IGDB Modo de Jogo (#1) ----------
+fn igdb_cofre() -> Result<keyring::Entry, String> {
+    keyring::Entry::new("biblioteca-jogos", "igdb").map_err(|e| e.to_string())
+}
+fn igdb_creds() -> Option<(String, String)> {
+    let v: Value = serde_json::from_str(&igdb_cofre().ok()?.get_password().ok()?).ok()?;
+    let id = v["id"].as_str()?.trim().to_string();
+    let sec = v["secret"].as_str()?.trim().to_string();
+    (!id.is_empty() && !sec.is_empty()).then_some((id, sec))
+}
+fn modos_arq() -> PathBuf {
+    PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("biblioteca-jogos-modos.json")
+}
+#[tauri::command]
+pub fn igdb_status() -> bool { igdb_creds().is_some() }
+
+#[tauri::command]
+pub fn igdb_salvar(client_id: String, client_secret: String) -> Result<(), String> {
+    let (id, sec) = (client_id.trim(), client_secret.trim());
+    if id.is_empty() || sec.is_empty() {
+        return match igdb_cofre()?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        };
+    }
+    igdb_cofre()?.set_password(&json!({ "id": id, "secret": sec }).to_string()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn igdb_cache() -> Value {
+    ler(&modos_arq()).unwrap_or_else(|| json!({}))
+}
+
+#[tauri::command(async)]
+pub fn igdb_modos(nomes: Vec<String>) -> Result<Value, String> {
+    let (cid, sec) = igdb_creds().ok_or("Configure Client ID e Client Secret da Twitch/IGDB em ⚙ > Conta")?;
+    let tok_res: Value = ureq::post("https://id.twitch.tv/oauth2/token")
+        .timeout(Duration::from_secs(15))
+        .send_form(&[("client_id", &cid), ("client_secret", &sec), ("grant_type", "client_credentials")])
+        .map_err(|e| format!("Falha ao autenticar na Twitch: {e}"))?
+        .into_json().map_err(|e| e.to_string())?;
+    let tk = tok_res["access_token"].as_str().ok_or("Twitch não devolveu token")?;
+    let mut cache = ler(&modos_arq()).and_then(|v| v.as_object().cloned()).unwrap_or_default();
+    let faltam: Vec<String> = nomes.into_iter().filter(|n| !n.trim().is_empty() && !cache.contains_key(&n.to_lowercase())).take(120).collect();
+    for chunk in faltam.chunks(10) {
+        for nome in chunk {
+            let safe = nome.replace('"', "");
+            let query = format!("fields name,game_modes.name; search \"{safe}\"; limit 1;");
+            let Ok(r) = ureq::post("https://api.igdb.com/v4/games")
+                .set("Client-ID", &cid)
+                .set("Authorization", &format!("Bearer {tk}"))
+                .timeout(Duration::from_secs(12))
+                .send_string(&query) else { continue };
+            let Ok(arr) = r.into_json::<Value>() else { continue };
+            let modos: Vec<String> = arr.as_array().and_then(|a| a.first())
+                .and_then(|g| g["game_modes"].as_array())
+                .into_iter().flatten()
+                .filter_map(|m| m["name"].as_str().map(String::from))
+                .collect();
+            cache.insert(nome.to_lowercase(), json!(modos));
+        }
+    }
+    let val = Value::Object(cache);
+    let _ = fs::write(modos_arq(), val.to_string());
+    Ok(val)
+}

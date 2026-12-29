@@ -3,16 +3,17 @@ let colecao="";
 const colecoes=()=>obter("colecoes",'{"Favoritos":[]}');
 function extraFiltro(j){return !colecao||(colecoes()[colecao]||[]).includes(j.chave)}
 async function juntar(){
- const s=await invoke("sessoes"),m=new Map();
+ const s=await invoke("sessoes"),porChave=new Map(),m=new Map();
  todos.forEach(j=>{if(j.appid==null){j.minutos=Math.max(j.minutos||0,s[j.chave]?.m||0);j.ultimo=j.ultimo||s[j.chave]?.u||0}});
- todos.sort((a,b)=>b.instalado-a.instalado).forEach(j=>{const k=j.nome.toLowerCase().replace(/[^\p{L}\p{N}]/gu,""),o=m.get(k);if(!o)m.set(k,j);else if(o.launcher!==j.launcher)(o.tambem??=[]).push(j.launcher);else m.set(j.chave,j)});
+ todos.sort((a,b)=>b.instalado-a.instalado).forEach(j=>{const ck=j.chave.toLowerCase();if(!porChave.has(ck))porChave.set(ck,j)});
+ [...porChave.values()].forEach(j=>{const k=j.nome.toLowerCase().replace(/[^\p{L}\p{N}]/gu,""),o=m.get(k);if(!o)m.set(k,j);else if(o.launcher!==j.launcher)(o.tambem??=[]).push(j.launcher);else m.set(j.chave,j)});
  todos=[...m.values()];
 }
 const nav=el("nav");nav.id="col";$("jogos").before(nav);
 function barra(){
  const c=colecoes(),bot=(t,f,on)=>{const b=el("button",t,on?"on":"");b.onclick=f;return b};
- const campo=el("input");campo.placeholder="+ Nova coleção";campo.onkeydown=e=>{const n=campo.value.trim();if(e.key==="Enter"&&n){c[n]??=[];gravar("colecoes",c);barra();painel(lista[sel])}};
- nav.replaceChildren(el("b","COLEÇÕES"),bot("Todos os jogos",()=>{colecao="";barra();desenhar()},!colecao),...Object.keys(c).map(n=>bot(`${n} (${c[n].length})`,()=>{colecao=n;barra();desenhar()},colecao===n)),campo);
+ const campo=el("input");campo.placeholder="+ Nova";campo.onkeydown=e=>{const n=campo.value.trim();if(e.key==="Enter"&&n){c[n]??=[];gravar("colecoes",c);barra();painel(lista[sel])}};
+ nav.replaceChildren(el("b","COLEÇÕES"),bot(`Todos os jogos (${todos.length})`,()=>{colecao="";barra();desenhar()},!colecao),...Object.keys(c).map(n=>bot(`${n} (${c[n].length})`,()=>{colecao=n;barra();desenhar()},colecao===n)),campo);
 }
 const mais=el("div");$("tiles").before(mais);
 async function painel(j){
@@ -21,7 +22,8 @@ async function painel(j){
  const st=el("select"),c=colecoes();["Sem status","Jogando","Zerado","Na fila","Abandonei"].forEach(o=>st.add(new Option(o)));
  st.value=obter("status","{}")[j.chave]||"Sem status";st.onchange=()=>gravar("status",{...obter("status","{}"),[j.chave]:st.value});
  const cs=el("div","","chips");Object.keys(c).forEach(n=>{const b=el("button",n,c[n].includes(j.chave)?"on":"");b.onclick=()=>{c[n]=c[n].includes(j.chave)?c[n].filter(x=>x!==j.chave):[...c[n],j.chave];gravar("colecoes",c);barra();painel(j)};cs.append(b)});
- const ficha=el("div","","ficha");mais.append(st,cs,ficha);
+ const org=el("div","","org-row");org.append(st,cs);
+ const ficha=el("div","","ficha");mais.append(org,ficha);
  if(j.launcher==="Manual"){
   const box=el("div","","acoes"),ren=el("button","Renomear"),rem=el("button","Remover da biblioteca");box.append(ren,rem);mais.append(box);
   const salvarM=f=>{localStorage.manuais=JSON.stringify(f(manuais()));carregar()};
@@ -32,23 +34,23 @@ async function painel(j){
  }
  const campo=(rotulo,valores)=>{const c=el("div"),t=el("div","","tags");valores.forEach(v=>t.append(el("span",v)));c.append(el("small",rotulo),t);ficha.append(c)};
  if(j.tambem)campo("TAMBÉM NA",j.tambem);
- if(j.appid){const d=await invoke("detalhe",{id:j.appid});if(d&&lista[sel]===j){campo("LANÇAMENTO",[d.release_date?.date||"—"]);campo("DESENVOLVEDORA",d.developers||["—"])}}
- else{if(j.lancamento)campo("LANÇAMENTO",[new Date(j.lancamento+"T12:00").toLocaleDateString("pt-BR")]);if(j.dev)campo("DESENVOLVEDORA",j.dev)}
+ if(j.appid){const d=await invoke("detalhe",{id:j.appid});if(d&&lista[sel]?.chave===j.chave){$("tiles").prepend(mkTile(d.release_date?.date||"—","Lançamento","cal"),mkTile((d.developers||["—"]).join(", "),"Desenvolvedora","dev"))}}
+ else{if(j.dev) $("tiles").prepend(mkTile(j.dev.join(", "),"Desenvolvedora","dev"));if(j.lancamento) $("tiles").prepend(mkTile(new Date(j.lancamento+"T12:00").toLocaleDateString("pt-BR"),"Lançamento","cal"))}
 }
 const escBase=escolher;escolher=i=>{escBase(i);painel(lista[sel])};
 const tP=el("button","Promoções","aba");tP.id="tP";$("tR").after(tP);
-const tela=el("button","⛶");tela.title="Tela cheia";$("cfg").after(tela);
+const tela=el("button","","ico-btn");tela.title="Tela cheia";tela.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';$("refresh").after(tela);
 const cheia=()=>{document.body.classList.toggle("tv");invoke("tela_cheia")};tela.onclick=cheia;
 const pg=el("main");pg.id="promo";pg.hidden=true;pg.innerHTML='<div id="pgrade"></div><aside><div id="parte" style="aspect-ratio:16/9;background:center/cover"></div><div class="info"><h2 id="pnome">Carregando…</h2><p id="ppreco"></p><button id="ploja" hidden>Ver na Steam</button></div></aside>';$("news").after(pg);
 let ofertas;
 async function promos(){
  ofertas??=await invoke("promocoes");
  const ver=o=>{$("pnome").textContent=o.nome;$("ppreco").textContent=`-${o.desconto}% · R$ ${(o.preco/100).toFixed(2).replace(".",",")}${o.desejado?" · na sua lista de desejos":""}`;$("parte").style.backgroundImage=hero(o.id);$("ploja").hidden=false;$("ploja").onclick=()=>invoke("abrir",{url:`https://store.steampowered.com/app/${o.id}`})};
- $("pgrade").replaceChildren(...ofertas.map(o=>{const c=el("button","","capa"),q=el("span",o.nome,"quadro"),img=new Image();c.style.setProperty("--m",o.desejado?"#e8b923":cores.Steam);img.loading="lazy";foto(img,o.id,"capa","library_600x900.jpg");q.append(img);c.append(el("span",(o.desejado?"★ ":"")+"-"+o.desconto+"%","faixa"),q);c.onclick=()=>ver(o);c.onmousemove=paralaxe;return c}));
+ $("pgrade").replaceChildren(...ofertas.map(o=>{const c=el("button","","capa"),q=el("span",o.nome,"quadro"),img=new Image();c.style.setProperty("--m",o.desejado?"#e8b923":cores.Steam);img.loading="lazy";foto(img,o.id,"capa","library_600x900.jpg");q.append(img);c.append(q,...moldura("Steam"),el("span",(o.desejado?"★ ":"")+"-"+o.desconto+"%","faixa"));c.onclick=()=>ver(o);c.onmousemove=paralaxe;return c}));
  if(ofertas[0])ver(ofertas[0]);else{$("pnome").textContent="Sem promoções (verifique a internet)";ofertas=undefined}
 }
 tP.onclick=()=>aba(3);
-const abaBase=aba;aba=t=>{nav.hidden=t===1||t===3;pg.hidden=t!==3;tP.classList.toggle("on",t===3);if(t!==3)return abaBase(t);tab=3;["jogos","news","total"].forEach(i=>$(i).hidden=true);["tJ","tN","tR"].forEach(i=>$(i).classList.remove("on"));promos()};
+const abaBase=aba;aba=t=>{nav.hidden=t===1||t===3;pg.hidden=t!==3;tP.classList.toggle("on",t===3);if(t!==3)return abaBase(t);tab=3;$("busca").placeholder="Buscar na biblioteca...";$("filtro").hidden=$("modo").hidden=$("inst").hidden=$("ordem").hidden=false;$("news-ordem").hidden=true;["jogos","news","total"].forEach(i=>$(i).hidden=true);["tJ","tN","tR"].forEach(i=>$(i).classList.remove("on"));promos()};
 const auto=el("button");const rot=()=>auto.textContent="Iniciar com o Windows: "+(localStorage.auto?"ligado":"desligado");rot();
 auto.onclick=()=>{const l=!localStorage.auto;invoke("iniciar_com_windows",{ligar:l}).then(()=>{l?localStorage.auto="1":delete localStorage.auto;rot()})};$("s1").append(auto);
 
@@ -94,6 +96,7 @@ async function carregarOpcoesArte(id){
   $("arte-grade").replaceChildren(...res.map(item=>{
    const b=el("button","","arte-op"+(arteTipo==="logo"?" logo":""));
    const img=new Image();img.loading="lazy";img.src=item.thumb||item.url;b.append(img);
+   if(item.anim)b.append(el("span","ANIM","anim-badge"));
    b.onclick=()=>aplicarArte(item.url);
    return b;
   }));
@@ -146,9 +149,203 @@ $("arte-fechar").onclick=()=>modal.hidden=true;
 modal.onclick=e=>{if(e.target===modal)modal.hidden=true};
 window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)modal.hidden=true});
 
-const btnArte=el("button","Trocar arte");btnArte.id="btn-arte";btnArte.style.width="100%";btnArte.style.marginBottom="10px";
-document.querySelector(".acoes").after(btnArte);
+const btnPin=el("button","","ico-btn");btnPin.id="btn-pin";btnPin.title="Fixar no topo";
+btnPin.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';
+const btnArte=el("button","","ico-btn");btnArte.id="btn-arte";btnArte.title="Trocar arte";
+btnArte.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.2A5.8 5.8 0 0 0 22 9.7C22 5.4 17.5 2 12 2z"/></svg>';
+const btnNexus=el("button");btnNexus.id="btn-nexus";btnNexus.title="Abrir no Nexus Mods";
+btnNexus.innerHTML='<img src="nexus.png" alt=""><span>Nexus</span>';
+document.querySelector(".acoes").append(btnPin,btnArte,btnNexus);
 btnArte.onclick=()=>abrirTrocarArte(lista[sel]);
+
+// ---------- #53 Fixar no topo ----------
+function syncPin(j){
+ if(!j){btnPin.hidden=true;return}
+ btnPin.hidden=false;
+ const on=isFixado(j.chave);
+ btnPin.classList.toggle("on",on);
+ btnPin.title=on?"Desafixar do topo":"Fixar no topo";
+}
+btnPin.onclick=()=>{
+ const j=lista[sel];if(!j)return;
+ let f=fixados();f=f.includes(j.chave)?f.filter(x=>x!==j.chave):[j.chave,...f];
+ localStorage.fixados=JSON.stringify(f);
+ som("ok");syncPin(j);
+ const k=j.chave;desenhar();const i=lista.findIndex(x=>x.chave===k);if(i>=0)escolher(i);
+};
+
+// ---------- #57 Botão Nexus Mods ----------
+btnNexus.onclick=()=>{
+ const j=lista[sel];if(!j)return;
+ som("ok");
+ invoke("abrir",{url:`https://www.nexusmods.com/search/?gsearch=${encodeURIComponent(j.nome)}&gsearchtype=site_game`}).catch(()=>{});
+};
+
+// ---------- #32 Trailer (suporte HLS .m3u8 da Steam via hls.js) + #24 Notas Steam/Metacritic + #4 Tempo para zerar + #7 Conquistas Epic/GOG ----------
+const btnTrailer=el("button","▶ Trailer");btnTrailer.id="btn-trailer";btnTrailer.hidden=true;$("arte").append(btnTrailer);
+let trailerAtual="",hlsInst=null,hlsLoad=null;
+function carregarHls(){
+ if(window.Hls)return Promise.resolve(window.Hls);
+ hlsLoad??=new Promise((ok,err)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";s.onload=()=>ok(window.Hls);s.onerror=err;document.head.append(s)});
+ return hlsLoad;
+}
+function fecharTrailer(){if(hlsInst){try{hlsInst.destroy()}catch{}hlsInst=null}$("trailer-box")?.remove()}
+btnTrailer.onclick=async()=>{
+ if(!trailerAtual)return;
+ fecharTrailer();som("ok");
+ const box=el("div");box.id="trailer-box";
+ const v=document.createElement("video");v.controls=true;v.autoplay=true;v.playsInline=true;
+ const x=el("button","✕ Fechar");x.id="trailer-close";x.onclick=fecharTrailer;
+ box.append(v,x);$("arte").append(box);
+ if(trailerAtual.includes(".m3u8")){
+  try{
+   const Hls=await carregarHls();
+   if(Hls.isSupported()){hlsInst=new Hls();hlsInst.loadSource(trailerAtual);hlsInst.attachMedia(v);hlsInst.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}))}
+   else if(v.canPlayType("application/vnd.apple.mpegurl")){v.src=trailerAtual}
+   else toast("Seu WebView não suporta reprodução HLS");
+  }catch{toast("Falha ao carregar player de trailer (verifique a internet)")}
+ }else{v.src=trailerAtual}
+};
+
+const painelBase=painel;
+painel=async j=>{
+ fecharTrailer();btnTrailer.hidden=true;trailerAtual="";syncPin(j);btnNexus.hidden=!j;
+ if(!j)return;
+ const chave=j.chave;
+ const ativo=()=>lista[sel]?.chave===chave;
+ await painelBase(j);
+ if(!ativo())return;
+ const addTile=(val,lbl,ico,onClick)=>{$("tiles").append(mkTile(val,lbl,ico,onClick))};
+ // Notas Steam & Metacritic (#24) e Trailer (#32)
+ if(j.appid){
+  const rk="rev"+j.appid;if(!cache.has(rk))cache.set(rk,invoke("avaliacoes",{id:j.appid}).catch(()=>null));
+  const dk="det"+j.appid;if(!cache.has(dk))cache.set(dk,invoke("detalhe",{id:j.appid}).catch(()=>null));
+  const [rv,d]=await Promise.all([cache.get(rk),cache.get(dk)]);
+  if(!ativo())return;
+  if(rv&&rv.total_reviews>0){
+   const pct=Math.round((rv.total_positive/rv.total_reviews)*100);
+   addTile(`${pct}% ${rv.review_score_desc||""}`,"Steam Reviews","star");
+  }
+  if(d?.metacritic?.score!=null){
+   const sc=d.metacritic.score,sp=el("span",String(sc),"meta-score "+(sc>=75?"meta-ok":sc>=50?"meta-mid":"meta-bad"));
+   addTile(sp,"Metacritic","star");
+  }
+  const mov=d?.movies?.[0];
+  const murl=mov?.mp4?.["480"]||mov?.mp4?.max||mov?.webm?.["480"]||mov?.webm?.max||mov?.hls_h264||"";
+  if(murl){trailerAtual=murl;btnTrailer.hidden=false}
+ }
+ // Tempo para zerar / HowLongToBeat (#4)
+ const hk="hltb:"+j.nome.toLowerCase();
+ if(!cache.has(hk))cache.set(hk,invoke("hltb",{nome:j.nome}).catch(()=>null));
+ const h=await cache.get(hk);
+ if(!ativo())return;
+ if(h&&(h.main>0||h.extra>0||h.completionist>0)){
+  const parts=[h.main>0?`Main ${h.main}h`:"",h.extra>0?`+Extra ${h.extra}h`:"",h.completionist>0?`100% ${h.completionist}h`:""].filter(Boolean).join(" · ");
+  addTile(parts,h.fonte==="IGDB"?"Tempo p/ zerar (IGDB)":"HowLongToBeat","clock");
+ }else{
+  addTile("Ver tempo ↗","HowLongToBeat","clock",()=>invoke("abrir",{url:`https://howlongtobeat.com/?q=${encodeURIComponent(j.nome)}`}).catch(()=>{}));
+ }
+ // Conquistas Epic / GOG (#7)
+ if(!j.appid&&(j.launcher==="Epic"||j.launcher==="GOG")){
+  const ck="ach:"+j.chave;
+  if(!cache.has(ck))cache.set(ck,invoke(j.launcher==="GOG"?"conquistas_gog":"conquistas_epic",j.launcher==="GOG"?{id:j.chave}:{chave:j.chave,namespace:j.namespace||null}).catch(()=>[]));
+  const c=await cache.get(ck);
+  if(!ativo())return;
+  if(c&&c.length){
+   const n=c.filter(x=>x[0]).length,br=el("div","","barra"),ii=el("i"),ic=el("div","","icones");
+   ii.style.width=n/c.length*100+"%";br.append(ii);
+   c.sort((a,b)=>b[0]-a[0]).slice(0,12).forEach(([,nome,url])=>{if(url){const m=el("img");m.src=url;m.title=m.alt=nome;ic.append(m)}});
+   $("conq").replaceChildren(el("p",`Conquistas ${n}/${c.length}`),br,ic);
+  }else{
+   $("conq").replaceChildren(el("small",`Sem conquistas disponíveis para este jogo na ${j.launcher}.`));
+  }
+ }
+};
+
+// ---------- #1 IGDB Modo de jogo ----------
+async function statusIgdb(){
+ const ok=await invoke("igdb_status").catch(()=>false);
+ $("st-igdb").textContent=ok?"Configurado":"Não configurado";
+ $("out-igdb").hidden=!ok;
+ modosCache=await invoke("igdb_cache").catch(()=>({}));
+}
+$("save-igdb").onclick=async()=>{
+ const id=$("igdb-id").value.trim(),sec=$("igdb-sec").value.trim();
+ if(!id||!sec){$("aviso").textContent="Informe Client ID e Client Secret da Twitch/IGDB";return}
+ try{
+  await invoke("igdb_salvar",{clientId:id,clientSecret:sec});
+  $("igdb-id").value=$("igdb-sec").value="";
+  $("aviso").textContent="IGDB salvo! Buscando modos de jogo…";
+  await statusIgdb();
+  modosCache=await invoke("igdb_modos",{nomes:[...new Set(todos.map(j=>j.nome))]});
+  $("aviso").textContent="Modos de jogo atualizados!";desenhar();
+ }catch(e){$("aviso").textContent=String(e)}
+};
+$("out-igdb").onclick=()=>invoke("igdb_salvar",{clientId:"",clientSecret:""}).then(()=>{$("aviso").textContent="IGDB removido";statusIgdb()});
+statusIgdb();
+
+// ---------- #50 Sons de navegação (Web Audio API — mouse, teclado e gamepad) ----------
+let audioCtx=null,lastHover=null;
+const somOn=()=>localStorage.somLigado!=="0";
+const somVol=()=>Number(localStorage.somVolume??60)/100;
+function som(tipo="tick"){
+ if(!somOn())return;
+ try{
+  audioCtx??=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime,v=Math.max(0.01,somVol()*0.35);
+  o.connect(g);g.connect(audioCtx.destination);
+  if(tipo==="ok"){o.type="triangle";o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(820,t+.08);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)}
+  else if(tipo==="back"){o.type="sine";o.frequency.setValueAtTime(360,t);o.frequency.exponentialRampToValueAtTime(190,t+.09);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.start(t);o.stop(t+.13)}
+  else if(tipo==="tab"){o.type="sine";o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(600,t+.065);g.gain.setValueAtTime(v*.75,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.start(t);o.stop(t+.1)}
+  else{o.type="sine";o.frequency.setValueAtTime(660,t);g.gain.setValueAtTime(v*.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.start(t);o.stop(t+.055)}
+ }catch{}
+}
+document.addEventListener("pointerenter",e=>{
+ const elH=e.target.closest?.(".capa,.news-card,.sidebar-item,header .aba,.ico-btn,#col button");
+ if(elH&&elH!==lastHover){lastHover=elH;som("tick")}
+},true);
+document.addEventListener("pointerdown",e=>{
+ const btn=e.target.closest?.("button,select");
+ if(!btn||btn.id==="som-btn")return;
+ if(btn.classList.contains("aba"))som("tab");
+ else if(/fechar|cancel|remover|out-|trailer-close/i.test(btn.id))som("back");
+ else som("ok");
+},true);
+const somCfg=el("div","","som-cfg");
+somCfg.innerHTML='<b>Sons de navegação</b><label><input type="checkbox" id="som-chk"> Ativar sons estilo console</label><label>Volume <input type="range" id="som-vol" min="0" max="100"></label>';
+$("s2").append(somCfg);
+$("som-chk").checked=somOn();$("som-vol").value=String(localStorage.somVolume??60);
+$("som-chk").onchange=e=>{localStorage.somLigado=e.target.checked?"1":"0";syncSomBtn();som("ok")};
+$("som-vol").oninput=e=>{localStorage.somVolume=e.target.value};
+
+// ---------- #14 Barra de legenda Gamepad + botão de som ----------
+const gpBar=el("footer");gpBar.id="gamepad-bar";
+gpBar.innerHTML='<div class="gp-hints"><span><kbd>A</kbd>Abrir/Jogar</span><span><kbd>B</kbd>Voltar</span><span><kbd>X</kbd>Ordenar</span><span><kbd>Y</kbd>Filtro</span><span><kbd>LB</kbd><kbd>RB</kbd>Abas</span><span><kbd>View</kbd>Tela cheia</span></div><button id="som-btn" title="Ligar/desligar sons"></button>';
+document.body.append(gpBar);
+function syncSomBtn(){$("som-btn").textContent=somOn()?"🔊 Som":"🔇 Mudo"}
+$("som-btn").onclick=()=>{localStorage.somLigado=somOn()?"0":"1";$("som-chk").checked=somOn();syncSomBtn();if(somOn())som("ok")};
+syncSomBtn();
+
+// Gamepad completo em Configurações, modal Trocar arte e Promoções
+let gpPrev=[];
+function controleExtra(){
+ const p=[...navigator.getGamepads()].find(Boolean);
+ if(p&&document.hasFocus()){
+  const b=p.buttons.map(x=>x.pressed),novo=i=>b[i]&&!gpPrev[i];
+  if(novo(1)){
+   som("back");
+   if(!modal.hidden)modal.hidden=true;
+   else if(!$("painel").hidden)$("painel").hidden=true;
+   else if(tab!==0)aba(0);
+  }
+  if(!modal.hidden&&novo(0)){const f=modal.querySelector(".arte-op:focus");if(f)f.click()}
+  if(novo(4)||novo(5))som("tab");
+  gpPrev=b;
+ }
+ requestAnimationFrame(controleExtra);
+}
+controleExtra();
 
 barra();
 carregar().catch(e=>{$("nome").textContent="Erro: "+e});

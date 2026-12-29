@@ -114,7 +114,7 @@ pub fn sgdb_buscar_jogos(nome: String) -> Result<Vec<Value>, String> {
 #[tauri::command(async)]
 pub fn sgdb_buscar_artes(sgdb_id: u64, tipo: String) -> Result<Vec<Value>, String> {
     let path = match tipo.as_str() {
-        "capa" => format!("/grids/game/{sgdb_id}?dimensions=600x900&limit=24"),
+        "capa" => format!("/grids/game/{sgdb_id}?dimensions=600x900&types=static,animated&limit=24"),
         "hero" => format!("/heroes/game/{sgdb_id}?limit=24"),
         "logo" => format!("/logos/game/{sgdb_id}?limit=24"),
         _ => return Err("Tipo de arte inválido".into()),
@@ -129,7 +129,9 @@ pub fn sgdb_buscar_artes(sgdb_id: u64, tipo: String) -> Result<Vec<Value>, Strin
                 "url": i["url"].as_str()?,
                 "thumb": i["thumb"].as_str().unwrap_or(i["url"].as_str()?),
                 "width": i["width"],
-                "height": i["height"]
+                "height": i["height"],
+                "anim": i["mime"].as_str().is_some_and(|m| m.contains("gif") || m.contains("webp") || m.contains("apng"))
+                    || i["url"].as_str().is_some_and(|u| { let l = u.to_lowercase(); l.contains(".gif") || l.contains(".apng") })
             }))
         })
         .collect())
@@ -160,7 +162,28 @@ pub fn arte_definir(chave: String, tipo: String, url: String) -> Result<String, 
     }
 
     let final_url = if limpo.starts_with("http://") || limpo.starts_with("https://") {
-        limpo
+        // Baixa capas animadas / SteamGridDB para cache local (evita CORS e permite congelar no idle)
+        let lower = limpo.to_lowercase();
+        let parece_anim = lower.contains(".gif") || lower.contains(".apng") || (lower.contains("steamgriddb.com") && lower.contains(".webp"));
+        if parece_anim {
+            let ext = if lower.contains(".gif") { "gif" } else if lower.contains(".apng") { "apng" } else { "webp" };
+            let mut baixado = None;
+            if let Ok(resp) = ureq::get(&limpo).timeout(Duration::from_secs(20)).call() {
+                let mut buf = Vec::new();
+                if std::io::Read::read_to_end(&mut resp.into_reader(), &mut buf).is_ok() && buf.len() > 256 {
+                    let dir = pasta_custom();
+                    if fs::create_dir_all(&dir).is_ok() {
+                        let nome = format!("{}_{}.{}", slug(&chave), tipo, ext);
+                        if fs::write(dir.join(&nome), &buf).is_ok() {
+                            baixado = Some(format!("http://capa.localhost/custom/{nome}"));
+                        }
+                    }
+                }
+            }
+            baixado.unwrap_or(limpo)
+        } else {
+            limpo
+        }
     } else {
         let p = Path::new(&limpo);
         if !p.is_file() {

@@ -2,6 +2,7 @@
 mod extras;
 mod contas;
 mod artes;
+mod noticias;
 use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager};
 use serde::Serialize;
 use serde_json::Value;
@@ -13,7 +14,9 @@ struct Jogo { chave: String, nome: String, launcher: &'static str, appid: Option
     // Jogos das contas Epic/GOG: imagens por URL, detalhes e link para instalar
     capa: Option<String>, hero: Option<String>, logo: Option<String>, dev: Option<Vec<String>>, lancamento: Option<String>, instalar: Option<String>,
     // Id do catálogo da Epic: liga o jogo instalado ao da conta
-    catalogo: Option<String> }
+    catalogo: Option<String>,
+    // Namespace/sandbox da Epic (usado para buscar conquistas via GraphQL)
+    namespace: Option<String> }
 
 // Horas que a própria Steam guarda no PC (não precisa de chave de API)
 fn horas_steam(steam: &Path) -> HashMap<u32, (u32, u32)> {
@@ -94,7 +97,7 @@ fn epic() -> Vec<Jogo> {
                 (Some(n), Some(c)) if !n.is_empty() && !c.is_empty() => format!("com.epicgames.launcher://apps/{n}%3A{c}%3A{app}?action=launch&silent=true"),
                 _ => format!("com.epicgames.launcher://apps/{app}?action=launch&silent=true"),
             };
-            v.push(Jogo { chave, nome: nome.into(), launcher: "Epic", appid: None, minutos: None, instalado: true, bytes: j["InstallSize"].as_u64(), disco: disco(Path::new(loc)), ultimo: 0, pasta: loc.into(), alvo, catalogo: cid.map(String::from), ..Default::default() });
+            v.push(Jogo { chave, nome: nome.into(), launcher: "Epic", appid: None, minutos: None, instalado: true, bytes: j["InstallSize"].as_u64(), disco: disco(Path::new(loc)), ultimo: 0, pasta: loc.into(), alvo, catalogo: cid.map(String::from), namespace: ns.map(String::from), ..Default::default() });
         }
     }
 
@@ -245,6 +248,7 @@ fn imagem(caminho: &str) -> Option<Vec<u8>> {
     let nomes: &[&str] = match tipo {
         "capa" => &["library_600x900.jpg", "library_capsule.jpg"],
         "hero" => &["library_hero.jpg"],
+        "header" => &["header.jpg", "library_header.jpg", "library_hero.jpg", "library_600x900.jpg", "library_capsule.jpg"],
         "logo" => &["logo.png"],
         _ => return None,
     };
@@ -260,7 +264,7 @@ fn main() {
             let r = tauri::http::Response::builder();
             match imagem(req.uri().path()) { Some(b) => r.body(b), None => r.status(404).body(Vec::new()) }.unwrap()
         })
-        .invoke_handler(tauri::generate_handler![listar_jogos, jogar, abrir, noticias, possuidos, conquistas, instalar, executar, discos, extras::sessoes, extras::detalhe, extras::promocoes, extras::abrir_pasta, extras::tela_cheia, extras::iniciar_com_windows, contas::entrar, contas::epic_codigo, contas::contas, contas::sair, contas::conta_epic, contas::conta_gog, artes::sgdb_status, artes::sgdb_salvar, artes::sgdb_buscar_jogos, artes::sgdb_buscar_artes, artes::artes_personalizadas, artes::arte_definir, artes::arte_limpar, extras::medir_jogo])
+        .invoke_handler(tauri::generate_handler![listar_jogos, jogar, abrir, noticias, possuidos, conquistas, instalar, executar, discos, extras::sessoes, extras::detalhe, extras::promocoes, extras::abrir_pasta, extras::tela_cheia, extras::iniciar_com_windows, contas::entrar, contas::epic_codigo, contas::contas, contas::sair, contas::conta_epic, contas::conta_gog, artes::sgdb_status, artes::sgdb_salvar, artes::sgdb_buscar_jogos, artes::sgdb_buscar_artes, artes::artes_personalizadas, artes::arte_definir, artes::arte_limpar, extras::medir_jogo, noticias::get_news, noticias::mark_news_read, extras::avaliacoes, extras::hltb, extras::igdb_status, extras::igdb_salvar, extras::igdb_cache, extras::igdb_modos, contas::conquistas_epic, contas::conquistas_gog])
         .setup(|app| {
             let a = MenuItem::with_id(app, "abrir", "Abrir", true, None::<&str>)?;
             let s = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;

@@ -251,15 +251,15 @@ pub(crate) fn epic_eglv2() -> Vec<Jogo> {
     inst.values().filter_map(|e| {
         let ns = e["namespace"].as_str().unwrap_or("");
         if ns.is_empty() || ns == "ue" { return None; }
-        let dir = e["dir"].as_str().unwrap_or("");
+        let dir = e["dir"].as_str().unwrap_or("").trim();
         let p = Path::new(dir);
         if dir.is_empty() || !p.is_dir() { return None; }
-        let exe = e["launchExecutable"].as_str().unwrap_or("");
+        let exe = e["launchExecutable"].as_str().unwrap_or("").trim();
         if !(e["complete"] == true || e["version"].is_string() || (!exe.is_empty() && p.join(exe).is_file())) {
             return None;
         }
-        let id = e["itemId"].as_str().unwrap_or("");
-        let app = e["artifactId"].as_str().filter(|a| !a.is_empty()).unwrap_or(id);
+        let id = e["itemId"].as_str().unwrap_or("").trim();
+        let app = e["artifactId"].as_str().map(str::trim).filter(|a| !a.is_empty()).unwrap_or(id);
         if app.is_empty() { return None; }
         let m = (!id.is_empty()).then(|| cat.get(id).or_else(|| cache.get(&format!("epic:{id}")))).flatten();
         if m.is_some_and(|m| m["jogo"] == false) { return None; }
@@ -289,6 +289,7 @@ pub(crate) fn epic_eglv2() -> Vec<Jogo> {
             lancamento: m.and_then(|m| texto(m, "data")),
             instalar: (!id.is_empty()).then(|| format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")),
             catalogo: (!id.is_empty()).then(|| id.to_string()),
+            namespace: Some(ns.to_string()),
             ..Default::default()
         })
     }).collect()
@@ -307,7 +308,7 @@ fn montar_epic(recs: &[Value], horas: &HashMap<String, u64>, cache: &Map<String,
             chave: format!("epic:{app}"), nome, launcher: "Epic", instalado: false,
             minutos: horas.get(app).map(|s| (s / 60) as u32),
             capa: texto(m, "capa"), hero: texto(m, "hero"), logo: texto(m, "logo"), dev: lista(m, "dev"), lancamento: texto(m, "data"),
-            instalar: Some(format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")), catalogo: Some(id.into()),
+            instalar: Some(format!("com.epicgames.launcher://apps/{ns}%3A{id}%3A{app}?action=install")), catalogo: Some(id.into()), namespace: Some(ns.into()),
             ..Default::default()
         })
     }).collect()
@@ -453,4 +454,101 @@ pub fn conta_gog() -> Result<Vec<Jogo>, String> {
             ..Default::default()
         })
     }).collect())
+}
+
+// ---------- Conquistas Epic & GOG (unificadas com Steam) ----------
+#[tauri::command(async)]
+pub fn conquistas_gog(id: String) -> Vec<(bool, String, String)> {
+    let pid = id.strip_prefix("gog:").unwrap_or(&id);
+    if pid.is_empty() || !pid.chars().all(|c| c.is_ascii_digit()) { return vec![]; }
+    let Some(s) = lido("gog") else { return vec![] };
+    let Ok(j) = gog_token(&[("grant_type", "refresh_token"), ("refresh_token", s["refresh"].as_str().unwrap_or(""))]) else { return vec![] };
+    let tk = j["access_token"].as_str().unwrap_or("");
+    let uid = j["user_id"].as_str().or_else(|| s["conta"].as_str()).unwrap_or("");
+    if tk.is_empty() || uid.is_empty() { return vec![]; }
+    let url = format!("https://gameplay.gog.com/clients/{pid}/users/{uid}/achievements");
+    let Ok(r) = get(&url, tk, &[]) else { return vec![] };
+    r["items"].as_array().into_iter().flatten().map(|a| {
+        let feita = a["date_unlocked"].is_string() || a["unlocked"].as_bool() == Some(true);
+        let nome = a["name"].as_str().unwrap_or("").to_string();
+        let icon = a[if feita { "image_url_unlocked" } else { "image_url_locked" }].as_str().unwrap_or("").to_string();
+        (feita, nome, icon)
+    }).collect()
+}
+
+#[tauri::command(async)]
+pub fn conquistas_epic(chave: String, namespace: Option<String>) -> Vec<(bool, String, String)> {
+    let Some(s) = lido("epic") else { return vec![] };
+    let Ok(j) = epic_token(&[("grant_type", "refresh_token"), ("refresh_token", s["refresh"].as_str().unwrap_or(""))]) else { return vec![] };
+    let tk = j["access_token"].as_str().unwrap_or("");
+    let uid = j["account_id"].as_str().unwrap_or("");
+    let ns = namespace.filter(|x| !x.trim().is_empty()).unwrap_or_else(|| chave.strip_prefix("epic:").unwrap_or(&chave).to_string());
+    if tk.is_empty() || uid.is_empty() || ns.is_empty() { return vec![]; }
+
+    let defs_q = json!({
+        "query": "query Achievement($sandboxId: String!, $locale: String!) { Achievement { productAchievementsRecordBySandbox(sandboxId: $sandboxId, locale: $locale) { achievements { achievement { name unlockedDisplayName lockedDisplayName unlockedIconLink lockedIconLink } } } } }",
+        "variables": { "sandboxId": ns, "locale": "pt-BR" }
+    });
+    let defs = ureq::post("https://launcher.store.epicgames.com/graphql")
+        .set("Authorization", &format!("Bearer {tk}"))
+        .set("Content-Type", "application/json")
+        .timeout(Duration::from_secs(15))
+        .send_json(defs_q)
+        .ok()
+        .and_then(|r| r.into_json::<Value>().ok());
+
+    let prog_q = json!({
+        "query": "query PlayerAchievement($epicAccountId: String!, $sandboxId: String!) { PlayerAchievement { playerAchievementGameRecordsBySandbox(epicAccountId: $epicAccountId, sandboxId: $sandboxId) { records { achievements { achievementName progress unlockTime } } } } }",
+        "variables": { "epicAccountId": uid, "sandboxId": ns }
+    });
+    let prog = ureq::post("https://launcher.store.epicgames.com/graphql")
+        .set("Authorization", &format!("Bearer {tk}"))
+        .set("Content-Type", "application/json")
+        .timeout(Duration::from_secs(15))
+        .send_json(prog_q)
+        .ok()
+        .and_then(|r| r.into_json::<Value>().ok());
+
+    let unlocked: HashSet<String> = prog
+        .as_ref()
+        .and_then(|v| v["data"]["PlayerAchievement"]["playerAchievementGameRecordsBySandbox"]["records"].as_array())
+        .into_iter().flatten()
+        .flat_map(|r| r["achievements"].as_array().into_iter().flatten())
+        .filter(|a| a["unlockTime"].is_string() || a["progress"].as_f64().unwrap_or(0.0) >= 1.0)
+        .filter_map(|a| a["achievementName"].as_str().map(String::from))
+        .collect();
+
+    if let Some(arr) = defs
+        .as_ref()
+        .and_then(|v| v["data"]["Achievement"]["productAchievementsRecordBySandbox"]["achievements"].as_array())
+    {
+        let out: Vec<(bool, String, String)> = arr.iter().filter_map(|item| {
+            let a = &item["achievement"];
+            let code = a["name"].as_str()?;
+            let feita = unlocked.contains(code);
+            let nome = a[if feita { "unlockedDisplayName" } else { "lockedDisplayName" }]
+                .as_str()
+                .or_else(|| a["unlockedDisplayName"].as_str())
+                .unwrap_or(code)
+                .to_string();
+            let icon = a[if feita { "unlockedIconLink" } else { "lockedIconLink" }]
+                .as_str()
+                .unwrap_or("")
+                .to_string();
+            Some((feita, nome, icon))
+        }).collect();
+        if !out.is_empty() {
+            return out;
+        }
+    }
+
+    // Fallback: statsproxy antigo
+    let app = chave.strip_prefix("epic:").unwrap_or(&chave);
+    let url = format!("https://stats-public-service-prod.ol.epicgames.com/statsproxy/api/statsv2/account/{uid}/namespace/{app}");
+    let Ok(r) = get(&url, tk, &[]) else { return vec![] };
+    r.as_array().into_iter().flatten().filter_map(|a| {
+        let nome = a["name"].as_str()?.to_string();
+        let feita = a["unlocked"].as_bool() == Some(true) || a["value"].as_u64().unwrap_or(0) > 0;
+        Some((feita, nome, String::new()))
+    }).collect()
 }
