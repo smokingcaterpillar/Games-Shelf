@@ -19,6 +19,8 @@ struct CatalogoItem {
 const CATALOGO: &[CatalogoItem] = &[
     CatalogoItem {
         chaves: &[
+            "longshot",
+            "longshotbuilder",
             "ootrecompiled",
             "ocarinaoftimerecompiled",
             "zeldaootrecomp",
@@ -237,22 +239,39 @@ fn buscar_catalogo(stem: &str, pasta_nome: &str) -> Option<&'static CatalogoItem
 
 fn adivinhar_console(texto: &str) -> &'static str {
     let t = texto.to_lowercase();
+    let n = norm(&t);
     if t.contains("64") || t.contains("n64") {
         "N64"
+    } else if t.contains("ps4") || t.contains("playstation 4") {
+        "PS4"
+    } else if t.contains("ps3") || t.contains("playstation 3") {
+        "PS3"
+    } else if t.contains("ps2") || t.contains("playstation 2") {
+        "PS2"
+    } else if t.contains("ps1") || t.contains("psx") || t.contains("playstation 1") {
+        "PS1"
+    } else if t.contains("vita") || t.contains("psv") {
+        "PS Vita"
+    } else if t.contains("xbox one") || n.contains("xboxone") || t.contains("xbone") {
+        "Xbox One"
     } else if t.contains("360") || t.contains("xenon") {
         "Xbox 360"
-    } else if t.contains("ps2") {
-        "PS2"
-    } else if t.contains("gamecube") || t.contains("dolphin") || norm(&t).contains("gc") {
-        "GameCube"
-    } else if t.contains("ps1") || t.contains("psx") {
-        "PS1"
-    } else if t.contains("snes") || t.contains("sfc") {
-        "SNES"
-    } else if t.contains("dreamcast") {
-        "Dreamcast"
+    } else if t.contains("xbox") {
+        "Xbox"
+    } else if t.contains("wii u") || n.contains("wiiu") {
+        "Wii U"
     } else if t.contains("wii") {
         "Wii"
+    } else if t.contains("3ds") {
+        "3DS"
+    } else if t.contains("switch 2") || n.contains("switch2") {
+        "Switch 2"
+    } else if t.contains("switch") {
+        "Switch"
+    } else if t.contains("gamecube") || t.contains("dolphin") || n.contains("gc") {
+        "GameCube"
+    } else if t.contains("dreamcast") {
+        "Dreamcast"
     } else {
         "PC Port"
     }
@@ -275,42 +294,100 @@ fn eh_exe_ignorado(nome: &str) -> bool {
         "unitycrashhandler",
         "ue4prereq",
         "ueprereq",
+        "launcher",
+        "installer",
+        "patcher",
+        "manager",
+        "builder",
+        "helper",
+        "configtool",
     ];
-    IGNORAR.iter().any(|p| l.starts_with(p) || l.contains("crashhandler"))
+    IGNORAR.iter().any(|p| l.starts_with(p) || l.contains(p))
 }
 
-fn achar_exe_principal(dir: &Path) -> Option<PathBuf> {
-    let mut candidatos: Vec<(bool, u64, PathBuf)> = vec![];
-    fn scan(d: &Path, out: &mut Vec<(bool, u64, PathBuf)>) {
-        for e in fs::read_dir(d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if !p.is_file() {
+fn pasta_ignorada(nome: &str) -> bool {
+    matches!(
+        nome.to_lowercase().as_str(),
+        "cache"
+            | "tools"
+            | "runtimes"
+            | "sources"
+            | "work"
+            | "downloads"
+            | "store"
+            | "shader-store"
+            | "shaders"
+            | "logs"
+            | "tmp"
+            | "temp"
+            | "profiles"
+            | "saves"
+            | "mods"
+            | "node_modules"
+            | ".git"
+            | "version-locations"
+    )
+}
+
+fn coletar_exes(dir: &Path, depth: u8, max_depth: u8, incluir_ignorados: bool, out: &mut Vec<(bool, bool, u64, u64, PathBuf)>) {
+    if depth > max_depth {
+        return;
+    }
+    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_file() {
+            let fname = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            if !fname.to_lowercase().ends_with(".exe") {
                 continue;
             }
-            let fname = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-            if eh_exe_ignorado(&fname) {
+            let ign = eh_exe_ignorado(&fname);
+            if ign && !incluir_ignorados {
                 continue;
             }
             let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let hit = buscar_catalogo(&stem, "").is_some();
-            let size = e.metadata().map_or(0, |m| m.len());
-            out.push((hit, size, p));
-        }
-    }
-    scan(dir, &mut candidatos);
-    if candidatos.is_empty() {
-        for e in fs::read_dir(dir).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                let n = p.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
-                if matches!(n.as_str(), "bin" | "bin64" | "win64" | "binaries" | "x64" | "release") {
-                    scan(&p, &mut candidatos);
-                }
+            let hit = !ign && buscar_catalogo(&stem, "").is_some();
+            let meta = e.metadata().ok();
+            let size = meta.as_ref().map_or(0, |m| m.len());
+            let mtime = meta
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_secs());
+            out.push((!ign, hit, mtime, size, p));
+        } else if p.is_dir() && depth < max_depth {
+            let dn = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            if !pasta_ignorada(&dn) {
+                coletar_exes(&p, depth + 1, max_depth, incluir_ignorados, out);
             }
         }
     }
-    candidatos.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
-    candidatos.into_iter().next().map(|(_, _, p)| p)
+}
+
+fn achar_exe_principal(dir: &Path) -> Option<PathBuf> {
+    let mut candidatos = vec![];
+    coletar_exes(dir, 0, 4, false, &mut candidatos);
+    if candidatos.is_empty() {
+        // Fallback só se não houver nenhum .exe real em até 4 níveis
+        coletar_exes(dir, 0, 1, true, &mut candidatos);
+    }
+    let em_versions = |p: &Path| {
+        p.to_string_lossy().replace('/', "\\").to_lowercase().contains("\\versions\\")
+    };
+    candidatos.sort_by(|a, b| {
+        // 1. Não-ignorado > ignorado  2. Match no catálogo  3. Mais recente se em versions/  4. Maior arquivo
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| {
+                let va = em_versions(&a.4);
+                let vb = em_versions(&b.4);
+                if va && vb {
+                    b.2.cmp(&a.2)
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            })
+            .then_with(|| b.3.cmp(&a.3))
+    });
+    candidatos.into_iter().next().map(|(_, _, _, _, p)| p)
 }
 
 fn achar_local_arte(dir: &Path) -> (Option<String>, Option<String>) {
@@ -336,11 +413,24 @@ fn achar_mods_pasta(pasta: &Path, exe: &Path) -> Option<PathBuf> {
     if p1.is_dir() {
         return Some(p1);
     }
+    let p2 = pasta.join("data").join("profiles").join("default").join("mods");
+    if p2.is_dir() {
+        return Some(p2);
+    }
+    let profiles = pasta.join("data").join("profiles");
+    if profiles.is_dir() {
+        if let Some(m) = fs::read_dir(&profiles).into_iter().flatten().flatten().find_map(|e| {
+            let cand = e.path().join("mods");
+            cand.is_dir().then_some(cand)
+        }) {
+            return Some(m);
+        }
+    }
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
         let stem = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let p2 = PathBuf::from(local).join(stem).join("mods");
-        if p2.is_dir() {
-            return Some(p2);
+        let p3 = PathBuf::from(local).join(stem).join("mods");
+        if p3.is_dir() {
+            return Some(p3);
         }
     }
     None
@@ -349,14 +439,32 @@ fn achar_mods_pasta(pasta: &Path, exe: &Path) -> Option<PathBuf> {
 fn raiz_jogo(exe: &Path) -> PathBuf {
     let mut raiz = exe.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
     let generica = |p: &Path| {
-        p.file_name()
-            .map(|n| n.to_string_lossy().to_lowercase())
-            .is_some_and(|n| {
-                matches!(
-                    n.as_str(),
-                    "bin" | "bin64" | "bin32" | "binaries" | "win64" | "win32" | "x64" | "x86" | "shipping" | "retail"
-                )
-            })
+        let n = p.file_name().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let pai_vers = p
+            .parent()
+            .and_then(|pp| pp.file_name())
+            .map(|x| x.to_string_lossy().to_lowercase())
+            .is_some_and(|pn| matches!(pn.as_str(), "versions" | "builds"));
+        pai_vers
+            || matches!(
+                n.as_str(),
+                "bin"
+                    | "bin64"
+                    | "bin32"
+                    | "binaries"
+                    | "win64"
+                    | "win32"
+                    | "x64"
+                    | "x86"
+                    | "shipping"
+                    | "retail"
+                    | "data"
+                    | "versions"
+                    | "builds"
+                    | "game"
+                    | "app"
+                    | "release"
+            )
     };
     while generica(&raiz) {
         match raiz.parent() {
@@ -550,13 +658,50 @@ pub fn recomp_inspecionar(caminho: String) -> Result<Value, String> {
     }
     if p.is_dir() {
         let exe = achar_exe_principal(p).ok_or("Nenhum executável .exe encontrado na pasta")?;
-        Ok(montar_info(&exe, p, "manual"))
+        let raiz = raiz_jogo(&exe);
+        let root_final = if raiz.starts_with(p) { p } else { &raiz };
+        Ok(montar_info(&exe, root_final, "manual"))
     } else if limpo.to_lowercase().ends_with(".exe") && p.is_file() {
+        let mut alvo_exe = p.to_path_buf();
+        let stem_low = p.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
         let raiz = raiz_jogo(p);
-        Ok(montar_info(p, &raiz, "manual"))
+        // Se o usuário soltar o launcher (ex.: LongshotLauncher.exe), tenta achar o .exe real do jogo ao lado/dentro da pasta
+        if stem_low.contains("launcher") {
+            let busca_dir = p.parent().unwrap_or(&raiz).to_path_buf();
+            // Caso Launcher.exe ao lado da pasta do jogo
+            let mut cands = vec![];
+            coletar_exes(&busca_dir, 0, 5, false, &mut cands);
+            cands.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| b.2.cmp(&a.2)).then_with(|| b.3.cmp(&a.3)));
+            if let Some((_, _, _, _, real_exe)) = cands.into_iter().next() {
+                alvo_exe = real_exe;
+            }
+        }
+        let raiz_final = raiz_jogo(&alvo_exe);
+        Ok(montar_info(&alvo_exe, &raiz_final, "manual"))
     } else {
         Err("Use um arquivo .exe ou uma pasta contendo o jogo".into())
     }
+}
+
+#[tauri::command(async)]
+pub fn recomp_listar_exes(pasta: String) -> Vec<String> {
+    let p = Path::new(pasta.trim());
+    if !p.is_dir() {
+        return vec![];
+    }
+    let mut cands = vec![];
+    coletar_exes(p, 0, 4, true, &mut cands);
+    cands.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| b.2.cmp(&a.2))
+            .then_with(|| b.3.cmp(&a.3))
+    });
+    cands
+        .into_iter()
+        .take(25)
+        .map(|(_, _, _, _, path)| path.to_string_lossy().into_owned())
+        .collect()
 }
 
 #[tauri::command]

@@ -1,7 +1,7 @@
 // Backend da aba Notícias: limpeza de texto, classificação, ISO 8601 e persistência de lidas
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::HashSet, fs, path::PathBuf, time::Duration};
+use std::{collections::{HashMap, HashSet}, fs, path::PathBuf, time::Duration};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -208,67 +208,140 @@ fn classificar(titulo: &str) -> NewsCategory {
     }
 }
 
-#[tauri::command(async)]
-pub fn get_news(ids: Vec<u32>) -> Result<Vec<NewsItem>, String> {
+fn cache_arq() -> PathBuf {
+    PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join("biblioteca-jogos-noticias-cache.json")
+}
+
+#[tauri::command]
+pub fn news_cache_ler() -> Vec<NewsItem> {
     let lidas = carregar_lidas();
-    let jogos = crate::listar_jogos();
-    let mut itens = vec![];
+    let mut itens: Vec<NewsItem> = fs::read_to_string(cache_arq())
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<NewsItem>>(&t).ok())
+        .unwrap_or_default();
+    for it in &mut itens {
+        it.is_read = lidas.contains(&it.id);
+    }
+    itens.sort_by(|a, b| b.published_at.cmp(&a.published_at));
+    itens
+}
 
-    for id in ids.into_iter().take(24) {
-        let url = format!("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={id}&count=10&maxlength=1400&feeds=steam_community_announcements");
-        let Ok(r) = ureq::get(&url).timeout(Duration::from_secs(8)).call() else { continue };
-        let Ok(j) = r.into_json::<Value>() else { continue };
-        let game_name = jogos
-            .iter()
-            .find(|g| g.appid == Some(id))
-            .map(|g| g.nome.clone())
-            .unwrap_or_else(|| format!("App {id}"));
+#[tauri::command]
+pub fn news_cache_salvar(mut itens: Vec<NewsItem>) -> Result<(), String> {
+    itens.sort_by(|a, b| b.published_at.cmp(&a.published_at));
+    itens.truncate(200);
+    fs::write(cache_arq(), serde_json::to_string(&itens).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
 
-        for n in j["appnews"]["newsitems"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|n| {
-                crate::pt_ou_en(&format!(
-                    "{} {}",
-                    n["title"].as_str().unwrap_or(""),
-                    n["contents"].as_str().unwrap_or("")
-                ))
-            })
-            .take(4)
-        {
-            let gid = n["gid"]
-                .as_str()
-                .map(String::from)
-                .unwrap_or_else(|| format!("{id}_{}", n["date"].as_u64().unwrap_or(0)));
-            let raw_title = n["title"].as_str().unwrap_or("");
-            let title = limpar_titulo(raw_title, &game_name);
-            let category = classificar(&title);
-            let raw_body = n["contents"].as_str().unwrap_or("");
-            let mut body_paragraphs = limpar_paragrafos(raw_body);
-            if body_paragraphs.is_empty() && !raw_body.trim().is_empty() {
-                body_paragraphs.push(raw_body.trim().to_string());
-            }
-            let ts = n["date"].as_u64().unwrap_or(0);
-            let item_url = n["url"].as_str().unwrap_or("").to_string();
-            let thumb = format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg");
-            let is_read = lidas.contains(&gid);
-
-            itens.push(NewsItem {
-                id: gid,
-                game_id: id.to_string(),
-                game_name: game_name.clone(),
-                platform: NewsPlatform::Steam,
-                category,
-                title,
-                body_paragraphs,
-                thumbnail_url: thumb,
-                published_at: iso_utc(ts),
-                url: item_url,
-                is_read,
-            });
+#[tauri::command(async)]
+pub fn get_news(
+    ids: Vec<u32>,
+    nomes: Option<HashMap<String, String>>,
+    por_jogo: Option<usize>,
+    min_ts: Option<u64>,
+) -> Result<Vec<NewsItem>, String> {
+    let lidas = carregar_lidas();
+    let mut name_map: HashMap<u32, String> = HashMap::new();
+    for g in crate::listar_jogos() {
+        if let Some(aid) = g.appid {
+            name_map.insert(aid, g.nome);
         }
     }
+    if let Some(extra) = nomes {
+        for (k, v) in extra {
+            if let Ok(aid) = k.parse::<u32>() {
+                if !v.trim().is_empty() {
+                    name_map.insert(aid, v);
+                }
+            }
+        }
+    }
+
+    let mut seen = HashSet::new();
+    let alvo: Vec<u32> = ids.into_iter().filter(|id| seen.insert(*id)).take(120).collect();
+    if alvo.is_empty() {
+        return Ok(vec![]);
+    }
+
+    let per_game = por_jogo.unwrap_or(3).clamp(1, 6);
+    let cutoff = min_ts.unwrap_or(0);
+    let workers = 16.min(alvo.len());
+    let chunk_size = (alvo.len() + workers - 1) / workers;
+    let mut itens = vec![];
+
+    std::thread::scope(|s| {
+        let mut handles = vec![];
+        for chunk in alvo.chunks(chunk_size) {
+            let lidas_ref = &lidas;
+            let names_ref = &name_map;
+            handles.push(s.spawn(move || {
+                let agent = ureq::AgentBuilder::new().timeout(Duration::from_secs(6)).build();
+                let mut local = vec![];
+                for &id in chunk {
+                    let url = format!("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={id}&count=6&maxlength=1400&feeds=steam_community_announcements");
+                    let Ok(r) = agent.get(&url).call() else { continue };
+                    let Ok(j) = r.into_json::<Value>() else { continue };
+                    let game_name = names_ref
+                        .get(&id)
+                        .cloned()
+                        .unwrap_or_else(|| format!("App {id}"));
+
+                    for n in j["appnews"]["newsitems"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|n| {
+                            let ts = n["date"].as_u64().unwrap_or(0);
+                            ts >= cutoff
+                                && crate::pt_ou_en(&format!(
+                                    "{} {}",
+                                    n["title"].as_str().unwrap_or(""),
+                                    n["contents"].as_str().unwrap_or("")
+                                ))
+                        })
+                        .take(per_game)
+                    {
+                        let gid = n["gid"]
+                            .as_str()
+                            .map(String::from)
+                            .unwrap_or_else(|| format!("{id}_{}", n["date"].as_u64().unwrap_or(0)));
+                        let raw_title = n["title"].as_str().unwrap_or("");
+                        let title = limpar_titulo(raw_title, &game_name);
+                        let category = classificar(&title);
+                        let raw_body = n["contents"].as_str().unwrap_or("");
+                        let mut body_paragraphs = limpar_paragrafos(raw_body);
+                        if body_paragraphs.is_empty() && !raw_body.trim().is_empty() {
+                            body_paragraphs.push(raw_body.trim().to_string());
+                        }
+                        let ts = n["date"].as_u64().unwrap_or(0);
+                        let item_url = n["url"].as_str().unwrap_or("").to_string();
+                        let thumb = format!("https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg");
+                        let is_read = lidas_ref.contains(&gid);
+
+                        local.push(NewsItem {
+                            id: gid,
+                            game_id: id.to_string(),
+                            game_name: game_name.clone(),
+                            platform: NewsPlatform::Steam,
+                            category,
+                            title,
+                            body_paragraphs,
+                            thumbnail_url: thumb,
+                            published_at: iso_utc(ts),
+                            url: item_url,
+                            is_read,
+                        });
+                    }
+                }
+                local
+            }));
+        }
+        for h in handles {
+            if let Ok(mut part) = h.join() {
+                itens.append(&mut part);
+            }
+        }
+    });
 
     itens.sort_by(|a, b| b.published_at.cmp(&a.published_at));
     Ok(itens)

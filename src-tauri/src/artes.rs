@@ -1,6 +1,50 @@
 // Troca de artes (capa, hero e logo) via SteamGridDB, URL ou arquivo local
 use serde_json::{json, Map, Value};
-use std::{fs, path::{Path, PathBuf}, time::Duration};
+use std::{fs, path::{Path, PathBuf}, time::{Duration, SystemTime, UNIX_EPOCH}};
+
+fn agora_ms() -> u128 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis())
+}
+
+fn detectar_ext_bytes(buf: &[u8]) -> Option<&'static str> {
+    if buf.starts_with(&[0x89, 0x50, 0x4E, 0x47]) {
+        Some("png")
+    } else if buf.starts_with(&[0xFF, 0xD8, 0xFF]) {
+        Some("jpg")
+    } else if buf.starts_with(b"GIF8") {
+        Some("gif")
+    } else if buf.len() >= 12 && &buf[0..4] == b"RIFF" && &buf[8..12] == b"WEBP" {
+        Some("webp")
+    } else {
+        None
+    }
+}
+
+fn origem_url(u: &str) -> Option<String> {
+    let (scheme, rest) = u.split_once("://")?;
+    let host = rest.split('/').next()?;
+    if host.is_empty() { return None; }
+    Some(format!("{scheme}://{host}/"))
+}
+
+fn baixar_imagem(url: &str) -> Option<(Vec<u8>, &'static str)> {
+    let mut req = ureq::get(url)
+        .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+        .set("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+        .timeout(Duration::from_secs(15));
+    if let Some(referer) = origem_url(url) {
+        req = req.set("Referer", &referer);
+    }
+    let resp = req.call().ok()?;
+    let mut buf = Vec::new();
+    let mut reader = std::io::Read::take(resp.into_reader(), 25 * 1024 * 1024);
+    std::io::Read::read_to_end(&mut reader, &mut buf).ok()?;
+    if buf.len() <= 64 {
+        return None;
+    }
+    let ext = detectar_ext_bytes(&buf)?;
+    Some((buf, ext))
+}
 
 const SGDB_API: &str = "https://www.steamgriddb.com/api/v2";
 
@@ -71,11 +115,17 @@ fn slug(s: &str) -> String {
 }
 
 // Serve arquivos locais copiados para %APPDATA%\biblioteca-jogos-artes via protocolo capa://
-pub fn ler_custom(nome: &str) -> Option<Vec<u8>> {
+pub fn caminho_custom(nome: &str) -> Option<PathBuf> {
     if nome.contains('/') || nome.contains('\\') || nome.contains("..") {
         return None;
     }
-    fs::read(pasta_custom().join(nome)).ok()
+    let p = pasta_custom().join(nome);
+    p.is_file().then_some(p)
+}
+
+#[allow(dead_code)]
+pub fn ler_custom(nome: &str) -> Option<Vec<u8>> {
+    fs::read(caminho_custom(nome)?).ok()
 }
 
 #[tauri::command]
@@ -142,8 +192,8 @@ pub fn artes_personalizadas() -> Value {
     Value::Object(ler_mapa())
 }
 
-#[tauri::command]
-pub fn arte_definir(chave: String, tipo: String, url: String) -> Result<String, String> {
+#[tauri::command(async)]
+pub fn arte_definir(chave: String, tipo: String, url: String, thumb: Option<String>) -> Result<String, String> {
     if !matches!(tipo.as_str(), "capa" | "hero" | "logo") {
         return Err("Tipo de arte inválido".into());
     }
@@ -161,29 +211,32 @@ pub fn arte_definir(chave: String, tipo: String, url: String) -> Result<String, 
         return Ok(String::new());
     }
 
-    let final_url = if limpo.starts_with("http://") || limpo.starts_with("https://") {
-        // Baixa capas animadas / SteamGridDB para cache local (evita CORS e permite congelar no idle)
-        let lower = limpo.to_lowercase();
-        let parece_anim = lower.contains(".gif") || lower.contains(".apng") || (lower.contains("steamgriddb.com") && lower.contains(".webp"));
-        if parece_anim {
-            let ext = if lower.contains(".gif") { "gif" } else if lower.contains(".apng") { "apng" } else { "webp" };
-            let mut baixado = None;
-            if let Ok(resp) = ureq::get(&limpo).timeout(Duration::from_secs(20)).call() {
-                let mut buf = Vec::new();
-                if std::io::Read::read_to_end(&mut resp.into_reader(), &mut buf).is_ok() && buf.len() > 256 {
-                    let dir = pasta_custom();
-                    if fs::create_dir_all(&dir).is_ok() {
-                        let nome = format!("{}_{}.{}", slug(&chave), tipo, ext);
-                        if fs::write(dir.join(&nome), &buf).is_ok() {
-                            baixado = Some(format!("http://capa.localhost/custom/{nome}"));
-                        }
-                    }
-                }
-            }
-            baixado.unwrap_or(limpo)
-        } else {
-            limpo
+    if limpo == "none" {
+        let entry = m.entry(chave).or_insert_with(|| json!({}));
+        if let Some(obj) = entry.as_object_mut() {
+            obj.insert(tipo, Value::String("none".into()));
         }
+        gravar_mapa(&m)?;
+        return Ok("none".into());
+    }
+
+    let final_url = if limpo.starts_with("http://") || limpo.starts_with("https://") {
+        let mut baixado = baixar_imagem(&limpo);
+        if baixado.is_none() {
+            if let Some(t) = thumb.as_deref().map(str::trim).filter(|t| {
+                !t.is_empty() && *t != limpo && (t.starts_with("http://") || t.starts_with("https://"))
+            }) {
+                baixado = baixar_imagem(t);
+            }
+        }
+        let Some((buf, ext)) = baixado else {
+            return Err("Não foi possível baixar essa imagem (o site bloqueou o acesso). Tente outra opção ou copie e cole com Ctrl+V.".into());
+        };
+        let dir = pasta_custom();
+        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let nome = format!("{}_{}.{}", slug(&chave), tipo, ext);
+        fs::write(dir.join(&nome), &buf).map_err(|e| e.to_string())?;
+        format!("http://capa.localhost/custom/{nome}?v={}", agora_ms())
     } else {
         let p = Path::new(&limpo);
         if !p.is_file() {
@@ -197,7 +250,7 @@ pub fn arte_definir(chave: String, tipo: String, url: String) -> Result<String, 
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let nome = format!("{}_{}.{}", slug(&chave), tipo, ext);
         fs::copy(p, dir.join(&nome)).map_err(|e| e.to_string())?;
-        format!("http://capa.localhost/custom/{nome}")
+        format!("http://capa.localhost/custom/{nome}?v={}", agora_ms())
     };
 
     let entry = m.entry(chave).or_insert_with(|| json!({}));
@@ -213,6 +266,133 @@ pub fn arte_limpar(chave: String) -> Result<(), String> {
     let mut m = ler_mapa();
     m.remove(&chave);
     gravar_mapa(&m)
+}
+
+fn unescape_html(s: &str) -> String {
+    s.replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+}
+
+// Busca imagens na Web via Bing Images (sem precisar de chave de API)
+#[tauri::command(async)]
+pub fn web_buscar_artes(query: String, tipo: String) -> Result<Vec<Value>, String> {
+    let q_trim = query.trim();
+    if q_trim.is_empty() {
+        return Ok(vec![]);
+    }
+    let q_low = q_trim.to_lowercase();
+    let full_q = match tipo.as_str() {
+        "hero" if !q_low.contains("wallpaper") && !q_low.contains("hero") => format!("{q_trim} wallpaper 1920x1080"),
+        "logo" if !q_low.contains("logo") => format!("{q_trim} logo transparent png"),
+        "capa" if !q_low.contains("cover") && !q_low.contains("boxart") && !q_low.contains("capa") => format!("{q_trim} cover art"),
+        _ => q_trim.to_string(),
+    };
+    let url = format!("https://www.bing.com/images/async?q={}&first=1&count=28&adlt=off", encode(&full_q));
+    let html = ureq::get(&url)
+        .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+        .set("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.8")
+        .timeout(Duration::from_secs(15))
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_string()
+        .map_err(|e| e.to_string())?;
+
+    let mut out = vec![];
+    let mut vistos = vec![];
+    let mut rest = html.as_str();
+    let marker = "murl&quot;:&quot;";
+    let t_marker = "turl&quot;:&quot;";
+    let end_q = "&quot;";
+    while let Some(pos) = rest.find(marker) {
+        let after = &rest[pos + marker.len()..];
+        let Some(end) = after.find(end_q) else { break };
+        let murl = unescape_html(&after[..end]);
+        let thumb = after[end..]
+            .find(t_marker)
+            .and_then(|tp| {
+                let ta = &after[end + tp + t_marker.len()..];
+                ta.find(end_q).map(|te| unescape_html(&ta[..te]))
+            })
+            .unwrap_or_else(|| murl.clone());
+        rest = &after[end + end_q.len()..];
+        if (murl.starts_with("http://") || murl.starts_with("https://")) && !vistos.contains(&murl) {
+            vistos.push(murl.clone());
+            out.push(json!({ "url": murl, "thumb": thumb, "anim": false }));
+            if out.len() >= 24 {
+                break;
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    let val = |b: u8| -> Option<u8> {
+        match b {
+            b'A'..=b'Z' => Some(b - b'A'),
+            b'a'..=b'z' => Some(b - b'a' + 26),
+            b'0'..=b'9' => Some(b - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    };
+    let mut out = Vec::with_capacity(input.len() * 3 / 4);
+    let mut buf = 0u32;
+    let mut bits = 0u32;
+    for b in input.bytes() {
+        if b == b'=' {
+            break;
+        }
+        if let Some(v) = val(b) {
+            buf = (buf << 6) | (v as u32);
+            bits += 6;
+            if bits >= 8 {
+                bits -= 8;
+                out.push(((buf >> bits) & 0xff) as u8);
+            }
+        }
+    }
+    Ok(out)
+}
+
+// Salva imagem enviada via Ctrl+V ou seletor de arquivo (data:image/...;base64,...)
+#[tauri::command]
+pub fn arte_definir_bytes(chave: String, tipo: String, data_url: String) -> Result<String, String> {
+    if !matches!(tipo.as_str(), "capa" | "hero" | "logo") {
+        return Err("Tipo de arte inválido".into());
+    }
+    let (meta, b64) = data_url.split_once(',').ok_or("Imagem inválida")?;
+    let ext = if meta.contains("image/png") {
+        "png"
+    } else if meta.contains("image/webp") {
+        "webp"
+    } else if meta.contains("image/gif") {
+        "gif"
+    } else if meta.contains("image/jpeg") || meta.contains("image/jpg") {
+        "jpg"
+    } else {
+        return Err("Formato não suportado (use png, jpg, webp ou gif)".into());
+    };
+    let bytes = decode_base64(b64)?;
+    if bytes.len() < 64 {
+        return Err("Imagem vazia ou corrompida".into());
+    }
+    let dir = pasta_custom();
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let nome = format!("{}_{}.{}", slug(&chave), tipo, ext);
+    fs::write(dir.join(&nome), &bytes).map_err(|e| e.to_string())?;
+    let final_url = format!("http://capa.localhost/custom/{nome}?v={}", agora_ms());
+    let mut m = ler_mapa();
+    let entry = m.entry(chave).or_insert_with(|| json!({}));
+    if let Some(obj) = entry.as_object_mut() {
+        obj.insert(tipo, Value::String(final_url.clone()));
+    }
+    gravar_mapa(&m)?;
+    Ok(final_url)
 }
 
 // Busca capa/hero/logo automaticamente (SteamGridDB -> arquivos locais na pasta)
@@ -247,7 +427,7 @@ pub fn auto_arte(chave: String, nome: String, local_capa: Option<String>, local_
                 ] {
                     if let Ok(res) = sgdb_get(&path) {
                         if let Some(url) = res["data"].as_array().and_then(|a| a.first()).and_then(|i| i["url"].as_str()) {
-                            if let Ok(saved) = arte_definir(chave.clone(), tipo.into(), url.into()) {
+                            if let Ok(saved) = arte_definir(chave.clone(), tipo.into(), url.into(), None) {
                                 if !saved.is_empty() {
                                     out[tipo] = Value::String(saved);
                                 }
@@ -261,7 +441,7 @@ pub fn auto_arte(chave: String, nome: String, local_capa: Option<String>, local_
 
     if out.get("capa").is_none() {
         if let Some(lc) = local_capa.filter(|s| !s.trim().is_empty()) {
-            if let Ok(saved) = arte_definir(chave.clone(), "capa".into(), lc) {
+            if let Ok(saved) = arte_definir(chave.clone(), "capa".into(), lc, None) {
                 if !saved.is_empty() {
                     out["capa"] = Value::String(saved);
                 }
@@ -270,7 +450,7 @@ pub fn auto_arte(chave: String, nome: String, local_capa: Option<String>, local_
     }
     if out.get("hero").is_none() {
         if let Some(lh) = local_hero.filter(|s| !s.trim().is_empty()) {
-            if let Ok(saved) = arte_definir(chave, "hero".into(), lh) {
+            if let Ok(saved) = arte_definir(chave, "hero".into(), lh, None) {
                 if !saved.is_empty() {
                     out["hero"] = Value::String(saved);
                 }

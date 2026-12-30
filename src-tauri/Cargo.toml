@@ -15,3 +15,12 @@ winreg = "0.52"
 ureq = { version = "2", features = ["json"] }
 sysinfo = "0.33"
 keyring = { version = "3", features = ["windows-native"] }
+webview2-com = "0.39"
+windows-core = "0.62"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

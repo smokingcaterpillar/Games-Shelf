@@ -21,11 +21,11 @@ aside{flex:2;background:var(--pn);border-radius:10px;overflow:auto}
 .vazio{padding:20px;flex:1}
 
 #fundo{position:fixed;inset:-40px;z-index:-1;background:center/cover;filter:blur(30px);opacity:.3;transition:background-image .6s}
-header,aside,.item{background:color-mix(in srgb,var(--pn) 62%,transparent)!important;backdrop-filter:blur(18px);border:1px solid #fff1}
+header,aside,.item{background:color-mix(in srgb,var(--pn) 62%,transparent)!important;backdrop-filter:blur(14px);border:1px solid #fff1}
 header{margin:10px;border-radius:14px}
 button{cursor:pointer;transition:background .25s,transform .25s,filter .25s}button:hover{filter:brightness(1.2)}
 #grade{grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:18px;padding:10px;scroll-behavior:smooth}
-.capa{aspect-ratio:auto;display:flex;flex-direction:column;border:2px solid var(--m);box-shadow:0 6px 16px #0006;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .4s ease,box-shadow .3s;content-visibility:visible}
+.capa{aspect-ratio:auto;display:flex;flex-direction:column;border:2px solid var(--m);box-shadow:0 6px 16px #0006;transition:transform .4s ease,box-shadow .3s}
 .capa:hover{z-index:2;filter:none;box-shadow:0 14px 34px #000a,0 0 18px var(--m);transition:transform .08s,box-shadow .3s;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.08)}
 .faixa{display:block;width:100%;padding:3px;background:linear-gradient(90deg,var(--m),#111 140%);color:#fff;font-size:12px;letter-spacing:2px}
 .quadro{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;padding:6px}
@@ -36,9 +36,10 @@ button{cursor:pointer;transition:background .25s,transform .25s,filter .25s}butt
 #lnews{flex:3;overflow:auto;display:flex;flex-direction:column;gap:10px}.item{text-align:left;flex-shrink:0;border-radius:10px}.item.sel{outline:2px solid var(--ac)}
 #ler{background:var(--ac);color:var(--bg)}
 
-button,select,input{background:linear-gradient(180deg,#ffffff18,#ffffff04),color-mix(in srgb,var(--pn) 70%,transparent);border:1px solid #ffffff24;border-radius:99px;box-shadow:inset 0 1px #ffffff20,0 4px 12px #0005;backdrop-filter:blur(12px);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s,filter .3s}
+button,select,input{background:linear-gradient(180deg,#ffffff18,#ffffff04),color-mix(in srgb,var(--pn) 70%,transparent);border:1px solid #ffffff24;border-radius:99px;box-shadow:inset 0 1px #ffffff20,0 4px 12px #0005;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .3s,filter .3s}
 option{background:var(--pn)}.capa,.item{border-radius:10px}
-header button,#play,#ler,#painel button{position:relative;overflow:hidden;transform:perspective(300px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+header button,#play,#ler,#painel button{position:relative;overflow:hidden}
+header button:hover,#play:hover,#ler:hover,#painel button:hover{transform:perspective(300px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px)}
 header button::before,#play::before,#ler::before,#painel button::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);transform:translateX(-120%);transition:transform .6s}
 header button:hover::before,#play:hover::before,#ler:hover::before,#painel button:hover::before{transform:translateX(120%)}
 header button:hover,header select:hover,#play:hover,#ler:hover,#painel button:hover{box-shadow:inset 0 1px #fff4,0 8px 20px #0007,0 0 16px var(--ac)}
@@ -92,8 +93,18 @@ button:not(.capa):active{filter:brightness(.8);scale:.95}
 .topo-m.gog{background:linear-gradient(180deg,#7c45c4,#442073)}
 .topo-m.manual{background:linear-gradient(180deg,#228273,#0f443c)}
 .topo-m.recomp{background:linear-gradient(180deg,#b8293d,#57101b)}
-#selo-console{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.6px;background:#ffffff14;border:1px solid #ffffff26;color:var(--tx);cursor:pointer;line-height:1.2}
-#selo-console:hover{border-color:#ff4d67}
+#selo-console{display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:8px;background:rgba(12,16,24,.45);border:1px solid #ffffff1c;box-shadow:inset 0 1px 0 #ffffff18;cursor:pointer;line-height:1;height:26px;vertical-align:middle}
+#selo-console img{height:16px;max-width:68px;width:auto;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 1px 2px #0009)}
+#selo-console:hover{border-color:#ff4d67;background:rgba(168,32,53,.28)}
+.console-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;padding:8px;margin-top:6px;border-radius:12px;background:color-mix(in srgb,var(--pn) 92%,#000);border:1px solid #ffffff1f}
+.console-picker button{display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:6px 8px;border-radius:9px;background:rgba(12,16,24,.48);border:1px solid #ffffff16;box-shadow:inset 0 1px 0 #ffffff14;cursor:pointer}
+.console-picker button img{height:20px;max-width:72px;width:auto;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 1px 2px #0009)}
+.console-picker button:hover,.console-picker button.on{border-color:#ff4d67;background:rgba(168,32,53,.32);box-shadow:0 0 10px #ff4d6740,inset 0 1px 0 #ffffff24}
+.exe-picker{display:flex;flex-direction:column;gap:5px;padding:8px;margin-top:6px;border-radius:12px;background:color-mix(in srgb,var(--pn) 92%,#000);border:1px solid #ffffff24}
+.exe-picker button{text-align:left;padding:6px 9px;border-radius:8px;background:#ffffff0d;border:1px solid #ffffff18;color:var(--tx);font-size:12px;word-break:break-all;cursor:pointer}
+.exe-picker button:hover,.exe-picker button.on{border-color:#ff4d67;background:#a8203540}
+.exe-picker .exe-custom{display:flex;gap:6px;margin-top:4px}
+.exe-picker .exe-custom input{flex:1;padding:6px 9px;border-radius:8px;font-size:12px;background:#00000030;border:1px solid #ffffff22;color:var(--tx)}
 .recomp-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .recomp-bar button{padding:6px 11px;font-size:12px;font-weight:600;border-radius:9px;background:color-mix(in srgb,var(--pn) 75%,#000);border:1px solid #ffffff22;color:var(--tx);cursor:pointer}
 .recomp-bar button:hover{border-color:#ff4d67}
@@ -105,7 +116,7 @@ button:not(.capa):active{filter:brightness(.8);scale:.95}
 .capa>.faixa{position:absolute;left:1.85%;right:1.85%;bottom:1.14%;z-index:5;border-radius:0 0 6px 6px;text-align:center}
 .capa.sel{outline:3px solid var(--ac);outline-offset:2px}
 /* Nova barra superior */
-header{display:flex;align-items:center;gap:10px;margin:12px 16px 10px;padding:0 14px;min-height:58px;border-radius:16px;background:color-mix(in srgb,var(--pn) 68%,transparent)!important;backdrop-filter:blur(20px);border:1px solid #ffffff1a!important;box-shadow:0 8px 28px #0005;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:10px;margin:12px 16px 10px;padding:0 14px;min-height:58px;border-radius:16px;background:color-mix(in srgb,var(--pn) 68%,transparent)!important;backdrop-filter:blur(14px);border:1px solid #ffffff1a!important;box-shadow:0 8px 28px #0005;flex-wrap:wrap}
 .nav-abas{display:flex;align-items:center;gap:4px;margin-right:auto}
 header .aba{background:none!important;border:0!important;box-shadow:none!important;border-radius:8px;padding:10px 14px;color:color-mix(in srgb,var(--tx) 68%,transparent);font-weight:700;font-size:15px;position:relative;overflow:visible;backdrop-filter:none;transform:none!important}
 header .aba::before{display:none}
@@ -133,7 +144,7 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 /* Aba Notícias — 3 colunas */
 #news.news-layout{display:grid;grid-template-columns:210px minmax(340px,1fr) minmax(380px,1.15fr);gap:16px;flex:1;min-height:0;padding:4px 16px 16px;overflow:hidden}
 .news-sidebar,.news-timeline,.news-reader{min-height:0;overflow-y:auto}
-.news-sidebar,.news-reader{background:color-mix(in srgb,var(--pn) 78%,transparent);border:1px solid #ffffff10;border-radius:12px;backdrop-filter:blur(18px)}
+.news-sidebar,.news-reader{background:color-mix(in srgb,var(--pn) 78%,transparent);border:1px solid #ffffff10;border-radius:12px;backdrop-filter:blur(14px)}
 .news-sidebar{padding:14px 10px;display:flex;flex-direction:column;gap:4px}
 .sidebar-sec{margin:12px 8px 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:color-mix(in srgb,var(--tx) 50%,transparent)}
 .sidebar-sec:first-child{margin-top:2px}
@@ -148,7 +159,7 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 .timeline-group-title:first-child{margin-top:2px}
 .timeline-group-title::before{content:"";box-sizing:border-box;position:absolute;left:-22px;top:50%;transform:translateY(-50%);width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid #4e6b73}
 .timeline-group-title.is-recent::before{background:var(--ac);border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent)}
-.news-card{position:relative;display:grid;grid-template-columns:104px 1fr;gap:12px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--pn) 82%,transparent)!important;border:1px solid #ffffff10!important;box-shadow:none!important;backdrop-filter:none;cursor:pointer;text-align:left;min-height:80px;width:100%;transition:border-color .15s,background .15s}
+.news-card{position:relative;display:grid;grid-template-columns:104px 1fr;gap:12px;padding:10px;border-radius:10px;background:color-mix(in srgb,var(--pn) 82%,transparent)!important;border:1px solid #ffffff10!important;box-shadow:none!important;backdrop-filter:none;cursor:pointer;text-align:left;min-height:80px;width:100%;transition:border-color .15s,background .15s;content-visibility:auto;contain-intrinsic-size:320px 80px}
 .news-card:hover{background:color-mix(in srgb,var(--pn) 95%,#fff 4%)!important;border-color:color-mix(in srgb,var(--ac) 38%,transparent)!important;filter:none}
 .news-card.is-selected{background:color-mix(in srgb,var(--ac) 15%,var(--pn))!important;border:1.5px solid var(--ac)!important;box-shadow:0 0 14px color-mix(in srgb,var(--ac) 18%,transparent)!important}
 .news-card__thumb{width:104px;height:58px;border-radius:6px;object-fit:cover;background:#0004;align-self:center}
@@ -174,6 +185,8 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 #ler{background:var(--ac)!important;color:var(--bg)!important;border:0!important;text-shadow:none;padding:10px 22px;border-radius:10px;font-weight:700}
 #abrir-bib{background:#ffffff0d!important;border:1px solid #ffffff2e!important;color:var(--tx)!important;padding:10px 18px;border-radius:10px;box-shadow:none!important}
 .news-vazio{padding:24px;text-align:center;opacity:.7;font-size:14px}
+.news-prog{padding:7px 12px;margin-bottom:8px;border-radius:8px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--tx) 82%,transparent);background:color-mix(in srgb,var(--pn) 85%,transparent);border:1px solid #ffffff16;display:flex;align-items:center;gap:8px}
+.news-prog::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--ac);border-top-color:transparent;animation:girar .75s linear infinite;flex:none}
 @media(max-width:1120px){#news.news-layout{grid-template-columns:180px minmax(280px,1fr) minmax(320px,1fr);gap:12px}}
 /* v17 adições (sem alterar molduras nem layout base) */
 .pin-badge{position:absolute;top:6px;left:6px;z-index:2;width:22px;height:22px;border-radius:6px;background:color-mix(in srgb,var(--ac) 90%,#000);color:var(--bg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008;pointer-events:none}
@@ -197,7 +210,7 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 #som-btn:hover{border-color:var(--ac)!important}
 .som-cfg{display:flex;flex-direction:column;gap:8px;margin-top:8px}.som-cfg label{display:flex;align-items:center;gap:8px}
 /* v19 Painel direito Liquid Glass (compacto e simétrico; botão Jogar intacto) */
-#jogos aside{border-radius:16px;background:linear-gradient(145deg,#ffffff14,#ffffff03 45%,#00000018),color-mix(in srgb,var(--pn) 68%,transparent)!important;backdrop-filter:blur(22px) saturate(140%);border:1px solid #ffffff1c!important;box-shadow:inset 0 1px 0 #ffffff2a,0 14px 36px #0007}
+#jogos aside{border-radius:16px;background:linear-gradient(145deg,#ffffff14,#ffffff03 45%,#00000018),color-mix(in srgb,var(--pn) 68%,transparent)!important;backdrop-filter:blur(16px) saturate(130%);border:1px solid #ffffff1c!important;box-shadow:inset 0 1px 0 #ffffff2a,0 14px 36px #0007}
 #jogos aside .info{padding:14px 16px;display:flex;flex-direction:column;gap:11px}
 .info-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .info-topo h2{margin:0;font-size:23px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -218,11 +231,18 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 .org-row .chips button{padding:6px 12px;font-size:12.5px;border-radius:99px;background:linear-gradient(145deg,#ffffff14,#ffffff04),color-mix(in srgb,var(--pn) 70%,transparent);border:1px solid #ffffff1c;box-shadow:inset 0 1px 0 #ffffff1f}
 .org-row .chips button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 20%,var(--pn));color:var(--tx)}
 #tiles.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
-#tiles.tiles>div,#tiles.tiles>button{text-align:left;padding:11px 13px;border-radius:13px!important;background:linear-gradient(135deg,#ffffff14,#ffffff03 55%,#00000014),color-mix(in srgb,var(--pn) 70%,transparent)!important;border:1px solid #ffffff1a!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 16px #0004!important;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:4px;min-width:0;font-weight:700;font-size:14px;color:var(--tx)}
+#tiles.tiles>div,#tiles.tiles>button{text-align:left;padding:11px 13px;border-radius:13px!important;background:linear-gradient(135deg,#ffffff14,#ffffff03 55%,#00000014),color-mix(in srgb,var(--pn) 70%,transparent)!important;border:1px solid #ffffff1a!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 16px #0004!important;display:flex;flex-direction:column;gap:4px;min-width:0;font-weight:700;font-size:14px;color:var(--tx)}
 #tiles.tiles>button:hover{border-color:color-mix(in srgb,var(--ac) 45%,transparent)!important;box-shadow:inset 0 1px 0 #ffffff2e,0 0 14px color-mix(in srgb,var(--ac) 20%,transparent)!important}
 .tile-lbl{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--tx) 58%,transparent)}
 .tile-lbl svg{width:13px;height:13px;color:var(--ac);flex:none}
 .tile-val{font-size:14px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-val:has(.mode-pills){white-space:normal;overflow:visible}
+.mode-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.mode-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:700;line-height:1.35;background:linear-gradient(145deg,#ffffff16,#ffffff06);border:1px solid #ffffff22;box-shadow:inset 0 1px 0 #ffffff24;color:var(--tx)}
+.mode-pill i{width:6px;height:6px;border-radius:50%;flex:none;display:inline-block}
+.mode-pill.mp-sp i{background:#60a5fa;box-shadow:0 0 6px #60a5faaa}
+.mode-pill.mp-coop i{background:#34d399;box-shadow:0 0 6px #34d399aa}
+.mode-pill.mp-mp i{background:#f59e0b;box-shadow:0 0 6px #f59e0baa}
 #ult button{border-radius:13px!important;padding:11px 14px;display:flex;align-items:center;gap:8px;font-size:13px;background:linear-gradient(135deg,#ffffff14,#ffffff03 55%,#00000014),color-mix(in srgb,var(--pn) 70%,transparent)!important;border:1px solid #ffffff1a!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 16px #0004!important}
 #ult button:hover{border-color:color-mix(in srgb,var(--ac) 45%,transparent)!important}
 #mais{gap:10px}
@@ -238,10 +258,10 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 @keyframes shine-sweep{0%{transform:translateX(-160%) skewX(-18deg)}28%,100%{transform:translateX(320%) skewX(-18deg)}}
 @keyframes dust-drift{from{background-position:0 0,120px 60px}to{background-position:-320px -180px,-200px -120px}}
 @keyframes soltar-pulse{0%,100%{box-shadow:inset 0 0 36px color-mix(in srgb,var(--ac) 18%,transparent)}50%{box-shadow:inset 0 0 64px color-mix(in srgb,var(--ac) 34%,transparent)}}
-/* Crossfade duplo do wallpaper + poeira ambiente sutil */
-#fundo,#fundo2{position:fixed;inset:-40px;z-index:-2;background:center/cover;filter:blur(32px) saturate(1.15);opacity:0;transform:scale(1.07);transition:opacity .7s var(--ease),transform .9s var(--ease);pointer-events:none;will-change:opacity,transform}
-#fundo.ativo,#fundo2.ativo{opacity:.34;transform:scale(1.02)}
-#poeira{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:radial-gradient(1.5px 1.5px at 24px 36px,#ffffff88 50%,transparent 100%),radial-gradient(1px 1px at 96px 110px,color-mix(in srgb,var(--ac) 75%,#fff) 50%,transparent 100%);background-size:220px 220px,170px 170px;animation:dust-drift 55s linear infinite}
+/* Crossfade duplo do wallpaper (camada reduzida na GPU) + poeira ambiente estática */
+#fundo,#fundo2{position:fixed;inset:auto;left:50%;top:50%;width:28vw;height:28vh;translate:-50% -50%;z-index:-2;background:center/cover;filter:blur(8px) saturate(1.15);opacity:0;transform:scale(4.1);transition:opacity .7s var(--ease),transform .9s var(--ease);pointer-events:none}
+#fundo.ativo,#fundo2.ativo{opacity:.34;transform:scale(3.9)}
+#poeira{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:radial-gradient(1.5px 1.5px at 24px 36px,#ffffff88 50%,transparent 100%),radial-gradient(1px 1px at 96px 110px,color-mix(in srgb,var(--ac) 75%,#fff) 50%,transparent 100%);background-size:220px 220px,170px 170px}
 /* Sublinhado animado nas abas (estilo scskiller.com) */
 header .aba{transition:color .22s var(--ease)}
 header .aba::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:99px;background:var(--ac);box-shadow:0 0 10px var(--ac);transform:scaleX(0);opacity:0;transition:transform .32s var(--ease),opacity .24s ease}
@@ -251,7 +271,7 @@ header .aba.on::after{transform:scaleX(1);opacity:1}
 button,select,input{transition:background .22s ease,border-color .22s ease,color .22s ease,transform .24s var(--ease),box-shadow .3s var(--ease),filter .22s ease}
 button:not(.capa):not(.aba):not(.sidebar-item):not(.news-card):hover{transform:translateY(-2px)}
 button:not(.capa):not(.aba):not(.sidebar-item):not(.news-card):active{transform:translateY(0) scale(.97)}
-#play::before,#ler::before{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;background:linear-gradient(100deg,transparent,#ffffff70,transparent);transform:translateX(-160%) skewX(-18deg);transition:none;pointer-events:none;animation:shine-sweep 5.5s var(--ease) infinite 1.8s}
+#play::before,#ler::before{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;background:linear-gradient(100deg,transparent,#ffffff70,transparent);transform:translateX(-160%) skewX(-18deg);transition:none;pointer-events:none}
 #play:hover::before,#ler:hover::before{transform:translateX(-160%) skewX(-18deg);animation:shine-sweep .85s var(--ease) 1}
 #play:hover,#ler:hover{box-shadow:inset 0 1px #ffffff55,0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent),0 10px 30px -4px color-mix(in srgb,var(--ac) 78%,transparent)}
 .ico-btn svg{transition:transform .38s var(--ease)}
@@ -263,7 +283,7 @@ button:not(.capa):not(.aba):not(.sidebar-item):not(.news-card):active{transform:
 #tiles.tiles>div::after,#tiles.tiles>button::after,.news-card::after,#ult button::after,.disco::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 16%,transparent),transparent 52%)}
 #tiles.tiles>div:hover::after,#tiles.tiles>button:hover::after,.news-card:hover::after,#ult button:hover::after,.disco:hover::after{opacity:1}
 /* Inclinação 3D suave e entradas escalonadas */
-.capa{transition:transform .45s var(--ease),box-shadow .35s var(--ease),outline-color .25s ease;will-change:transform}
+.capa{transition:transform .45s var(--ease),box-shadow .35s var(--ease),outline-color .25s ease;content-visibility:auto;contain-intrinsic-size:145px 234px}
 .capa:hover{transition:transform .1s ease-out,box-shadow .3s var(--ease);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.06)}
 .capa.anim-in{animation:card-in .38s var(--ease) var(--d,0ms) backwards}
 main:not([hidden]){animation:view-in .36s var(--ease) backwards}
@@ -294,6 +314,7 @@ main:not([hidden]){animation:view-in .36s var(--ease) backwards}
 #toast{opacity:0;transform:translate(-50%,16px) scale(.96);transition:opacity .28s var(--ease),transform .32s var(--ease);pointer-events:none}
 #toast.vis{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
 /* Acessibilidade e modo reduzir animações */
+html.paused *,html.paused *::before,html.paused *::after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}#poeira{display:none}}
 html.still *,html.still *::before,html.still *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 html.still #poeira{display:none}
@@ -319,7 +340,7 @@ html.still #poeira{display:none}
 <input id="igdb-id" placeholder="Twitch Client ID"><input id="igdb-sec" type="password" placeholder="Twitch Client Secret"><button id="save-igdb">Salvar e atualizar modos</button>
 <small>Credenciais gratuitas em dev.twitch.tv/console (usadas na API do IGDB). Salvas no Cofre do Windows.</small></div>
 <div id="s2" hidden><h2>Aparência</h2><b>Tema</b><select id="tema"></select></div>
-<div id="s3" hidden><h2>Adicionar jogo</h2><p><b>Jeito mais fácil:</b> arraste o arquivo .exe ou a pasta do jogo para qualquer lugar da janela.</p><input id="mnome" placeholder="Nome (opcional)"><select id="mtipo"><option value="Manual">Tipo: Manual</option><option value="Recomp">Tipo: Recomp</option></select><input id="mconsole" placeholder="Console original (ex.: N64, Xbox 360, PS2)" hidden><input id="mexe" placeholder="Caminho do .exe ou pasta (ex.: A:\Jogos\ZeldaRecomp)"><button id="add">Adicionar</button>
+<div id="s3" hidden><h2>Adicionar jogo</h2><p><b>Jeito mais fácil:</b> arraste o arquivo .exe ou a pasta do jogo para qualquer lugar da janela.</p><input id="mnome" placeholder="Nome (opcional)"><select id="mtipo"><option value="Manual">Tipo: Manual</option><option value="Recomp">Tipo: Recomp</option></select><select id="mconsole" hidden><option value="">Console: Auto</option></select><input id="mexe" placeholder="Caminho do .exe ou pasta (ex.: C:\Jogos\MeuJogo)"><button id="add">Adicionar</button>
 <h3>Pastas de Recomps (scan automático)</h3><small>Subpastas dentro destas pastas serão escaneadas automaticamente ao abrir ou clicar em Refresh, com detecção de nome, console, capa SteamGridDB, pasta mods/ e updates.</small><div style="display:flex;gap:8px;margin-top:6px"><input id="recomp-dir" placeholder="Ex.: A:\Recomps" style="flex:1"><button id="add-recomp-dir">Adicionar pasta</button></div><div id="recomp-dirs"></div></div>
 <div id="s4" hidden><h2>Armazenamento</h2><div id="discos"></div></div>
 <small id="aviso"></small></section></div>
@@ -333,7 +354,7 @@ html.still #poeira{display:none}
   <select id="ordem"><option>A–Z</option><option>Z–A</option><option>Mais jogados</option><option>Maior tamanho</option></select>
   <select id="news-ordem" hidden><option value="desc">Mais recentes</option><option value="asc">Mais antigas</option></select>
   <button id="cfg" class="ico-btn" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <button id="refresh" class="ico-btn" title="Atualizar jogos instalados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  <button id="refresh" class="ico-btn" title="Atualizar biblioteca, notícias e promoções"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
  </div>
 </header>
 <div id="total" hidden></div>
@@ -342,7 +363,7 @@ html.still #poeira{display:none}
 </main>
 <main id="news" class="news-layout" hidden>
  <aside id="news-sidebar" class="news-sidebar"></aside>
- <section id="news-timeline" class="news-timeline"><div id="lnews" class="timeline-list"></div></section>
+ <section id="news-timeline" class="news-timeline"><div id="news-prog" class="news-prog" hidden></div><div id="lnews" class="timeline-list"></div></section>
  <aside id="news-reader" class="news-reader"><div id="narte"></div><div class="reader-info"><div id="ninfo" class="reader-meta"></div><h2 id="ntit">Carregando notícias…</h2><div id="ntxt"></div><div class="reader-acoes"><button id="ler" hidden>Ler completa →</button><button id="abrir-bib" hidden>Abrir na Biblioteca</button></div></div></aside>
 </main>
 <script>
@@ -350,48 +371,95 @@ html.still #poeira{display:none}
 const temas={"Azul clássico":["#101822","#1B2838","#66C0F4","#E6EDF3"],"Azul profundo":["#0B1026","#18224D","#7AA2FF","#F5F7FF"],"Grafite e verde":["#0F0F10","#1E2022","#5DC21E","#F2F2F2"],"Roxo noturno":["#120F1D","#221C36","#A78BFA","#F1EDFF"],"Carmim":["#140D0F","#24161A","#F0525F","#F7ECEE"],"Âmbar retrô":["#15110B","#261E12","#FFB347","#F8EFDC"],"Neon":["#0D0B14","#181527","#FF4FD8","#C9F7FF"],"Floresta":["#0D1410","#17241C","#6FCF97","#E8F3EC"],"Claro":["#F3F5F8","#FFFFFF","#2563EB","#17202E"]};
 const $=id=>document.getElementById(id), invoke=window.__TAURI__.core.invoke;
 const cdn=(id,f)=>`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/${f}`;
-let todos=[],lista=[],sel=0,news=[],nsel=0,carregou=false;
+let todos=[],lista=[],sel=0,news=[],nsel=0,carregou=false,newsLoadedAt=0,newsGen=0,newsTotalAppids=0,newsEscopo="todos";
 const cores={Steam:"#1565d8",Epic:"#4a4a52",GOG:"#8a3ffc",Recomp:"#a82035",Manual:"#0f8a6a"};
+const CONSOLES_LIST=["N64","PS1","Dreamcast","PS2","GameCube","Xbox","Xbox 360","PS3","Wii","Wii U","PS Vita","3DS","PS4","Xbox One","Switch","Switch 2","PC Port"];
+const consoleLogos={
+ N64:'<img src="consoles/n64.svg" alt="N64">',
+ PS1:'<img src="consoles/ps1.svg" alt="PS1">',
+ Dreamcast:'<img src="consoles/dreamcast.svg" alt="Dreamcast">',
+ PS2:'<img src="consoles/ps2.svg" alt="PS2">',
+ GameCube:'<img src="consoles/gamecube.svg" alt="GameCube">',
+ Xbox:'<img src="consoles/xbox.svg" alt="Xbox">',
+ 'Xbox 360':'<img src="consoles/xbox360.svg" alt="Xbox 360">',
+ PS3:'<img src="consoles/ps3.svg" alt="PS3">',
+ Wii:'<img src="consoles/wii.svg" alt="Wii">',
+ 'Wii U':'<img src="consoles/wiiu.svg" alt="Wii U">',
+ 'PS Vita':'<img src="consoles/psvita.svg" alt="PS Vita">',
+ '3DS':'<img src="consoles/3ds.svg" alt="3DS">',
+ PS4:'<img src="consoles/ps4.svg" alt="PS4">',
+ 'Xbox One':'<img src="consoles/xboxone.svg" alt="Xbox One">',
+ Switch:'<img src="consoles/switch.svg" alt="Switch">',
+ 'Switch 2':'<img src="consoles/switch2.svg" alt="Switch 2">',
+ 'PC Port':'<img src="consoles/pcport.svg" alt="PC Port">'
+};
+CONSOLES_LIST.forEach(cn=>$("mconsole").add(new Option(cn,cn)));
 const hero=id=>`url("http://capa.localhost/${id}/hero"),url("${cdn(id,"library_hero.jpg")}")`;
+const heroBg=id=>`url("http://capa.localhost/${id}/bg"),url("${cdn(id,"library_hero.jpg")}")`;
+const toBgUrl=u=>u?u.replace("http://capa.localhost/custom/","http://capa.localhost/custom-bg/"):u;
 function foto(img,id,tipo,arquivo){img.hidden=false;img.onerror=()=>{img.onerror=()=>img.hidden=true;img.src=cdn(id,arquivo)};img.src=`http://capa.localhost/${id}/${tipo}`}
 function tema(n){if(!temas[n])n="Azul clássico";["bg","pn","ac","tx"].forEach((v,i)=>document.documentElement.style.setProperty("--"+v,temas[n][i]));localStorage.tema=n;$("tema").value=n}
 Object.keys(temas).forEach(n=>$("tema").add(new Option(n)));tema(localStorage.tema);
-let fundoAtivo=0,fundoAtual="",ultChave="",ultNoticia="";
+let fundoAtivo=0,fundoAtual="",fundoLimpaT=0,ultChave="",ultNoticia="";
 function setFundo(imgCss){
  imgCss=imgCss||"";
  if(imgCss===fundoAtual)return;
  fundoAtual=imgCss;
+ clearTimeout(fundoLimpaT);
  const a=$("fundo"),b=$("fundo2");
- if(!imgCss){a.classList.remove("ativo");b.classList.remove("ativo");return}
+ if(!imgCss){a.classList.remove("ativo");b.classList.remove("ativo");fundoLimpaT=setTimeout(()=>{a.style.backgroundImage=b.style.backgroundImage=""},800);return}
  const prox=fundoAtivo===0?b:a,ant=fundoAtivo===0?a:b;
  prox.style.backgroundImage=imgCss;
  void prox.offsetWidth;
  prox.classList.add("ativo");
  ant.classList.remove("ativo");
+ fundoLimpaT=setTimeout(()=>{if(!ant.classList.contains("ativo"))ant.style.backgroundImage=""},800);
  fundoAtivo=1-fundoAtivo;
 }
 function replay(node,cls){if(!node)return;node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
 function escolher(i){
  const j=lista[sel=Math.max(0,Math.min(i,lista.length-1))];
  $("play").hidden=!j;$("logo").hidden=true;
- if(!j){ultChave="";$("nome").textContent="Nenhum jogo encontrado";$("selo").textContent=$("horas").textContent="";$("selo-console").hidden=true;$("arte").style.backgroundImage="";setFundo("");return}
- [...$("grade").children].forEach((c,k)=>c.classList.toggle("sel",k===sel));
- $("grade").children[sel].scrollIntoView({block:"nearest"});
+ if(!j){ultChave="";$("nome").textContent="Nenhum jogo encontrado";$("selo").textContent=$("horas").textContent="";$("selo-console").hidden=true;$("arte").style.backgroundImage="";$("tiles").replaceChildren();$("conq").replaceChildren();$("ult").replaceChildren();setFundo("");return}
+ localStorage.ultimoJogo=j.chave;
+ if(sel>=gradeRenderizados)carregarMaisGrade(sel+12);
+ [...$("grade").querySelectorAll(".capa")].forEach((c,k)=>c.classList.toggle("sel",k===sel));
+ const cardSel=$("grade").children[sel];if(cardSel)cardSel.scrollIntoView({block:"nearest"});
  const rMeta=(()=>{try{return JSON.parse(localStorage.recompMeta||"{}")}catch{return{}}})();
  const cons=j.launcher==="Recomp"?(rMeta[j.chave]?.console||j.console||""):"";
  $("nome").textContent=j.nome;$("selo").textContent=j.launcher;$("selo").style.setProperty("--m",cores[j.launcher]);
- $("selo-console").textContent=cons;$("selo-console").hidden=!cons;$("selo-console").title="Clique para alterar o console";
+ const sc=$("selo-console");
+ if(cons){sc.innerHTML=consoleLogos[cons]||cons;sc.hidden=false;sc.title=cons+" — clique para trocar"}else{sc.innerHTML="";sc.hidden=true}
  $("horas").textContent=j.minutos!=null?`${(j.minutos/60).toLocaleString("pt-BR",{maximumFractionDigits:1})} h jogadas`:"";
  const hImg=j.customHero?`url("${j.customHero}")`:j.appid?hero(j.appid):j.hero?`url("${j.hero}")`:"";
- $("arte").style.backgroundImage=hImg;setFundo(hImg);
- if(j.chave!==ultChave){ultChave=j.chave;replay($("arte"),"arte-in");replay(document.querySelector(".info-topo"),"anim-in")}
- if(j.customLogo){$("logo").onerror=()=>$("logo").hidden=true;$("logo").hidden=false;$("logo").src=j.customLogo}
+ const bgImg=j.customHero?`url("${toBgUrl(j.customHero)}")`:j.appid?heroBg(j.appid):j.hero?`url("${j.hero}")`:"";
+ $("arte").style.backgroundImage=hImg;setFundo(bgImg);
+ if(j.chave!==ultChave){ultChave=j.chave;replay($("arte"),"arte-in");replay(document.querySelector(".info-topo"),"anim-in");window.agendarOtimizarMem?.(3500)}
+ if(j.customLogo==="none"){$("logo").hidden=true;$("logo").removeAttribute("src")}
+ else if(j.customLogo){$("logo").onerror=()=>$("logo").hidden=true;$("logo").hidden=false;$("logo").src=j.customLogo}
  else if(j.appid)foto($("logo"),j.appid,"logo","logo.png");
  else if(j.logo){$("logo").onerror=()=>$("logo").hidden=true;$("logo").hidden=false;$("logo").src=j.logo}
  detalhes(j);
 }
-function paralaxe(e){const c=e.currentTarget,r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
- for(const[k,v]of Object.entries({rx:-y*16+"deg",ry:x*16+"deg",px:-x*8+"px",py:-y*8+"px",x:(x+.5)*100+"%",y:(y+.5)*100+"%"}))c.style.setProperty("--"+k,v)}
+let parRaf=0,parEvt=null;
+function paralaxe(e,alvo){
+ const c=alvo||e.currentTarget;
+ if(!c)return;
+ parEvt={c,x:e.clientX,y:e.clientY};
+ if(parRaf)return;
+ parRaf=requestAnimationFrame(()=>{
+  parRaf=0;
+  const ev=parEvt;if(!ev)return;
+  const r=ev.c.getBoundingClientRect();
+  const x=(ev.x-r.left)/r.width-.5,y=(ev.y-r.top)/r.height-.5;
+  ev.c.style.setProperty("--rx",-y*16+"deg");
+  ev.c.style.setProperty("--ry",x*16+"deg");
+  ev.c.style.setProperty("--px",-x*8+"px");
+  ev.c.style.setProperty("--py",-y*8+"px");
+  ev.c.style.setProperty("--x",(x+.5)*100+"%");
+  ev.c.style.setProperty("--y",(y+.5)*100+"%");
+ });
+}
 const svgsLoja={
  Steam:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.9 8.6l5.4 2.2a2.8 2.8 0 0 1 1.6-.5l2.4-3.5v-.1a3.7 3.7 0 1 1 3.7 3.7h-.1l-3.4 2.5a2.8 2.8 0 0 1-5.6.3L2.2 13.6A10 10 0 1 0 12 2zm-3.2 14.3a2.1 2.1 0 0 0 2.8-1l-.9-.4a1.6 1.6 0 1 1-2.1 1l.2.4zm6.4-9.8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
  Epic:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 2h18v15.5L12 22l-9-4.5V2zm3 3v10.2l6 2.8 6-2.8V5H6zm2.5 2.2h3.4v1.6h-1.6v1.2h1.5v1.5h-1.5v1.3h1.6v1.6H8.5V7.2zm4.8 0h2.5c1.1 0 1.8.6 1.8 1.7 0 .8-.4 1.3-1 1.5.7.2 1.1.8 1.1 1.6 0 1.2-.8 1.9-2 1.9h-2.4V7.2zm1.8 1.4v1.2h.6c.4 0 .6-.2.6-.6s-.2-.6-.6-.6h-.6zm0 2.5v1.4h.7c.4 0 .6-.2.6-.7s-.2-.7-.6-.7h-.7z"/></svg>',
@@ -400,8 +468,8 @@ const svgsLoja={
  Recomp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h8.2l4.3 4.3V19.5A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z"/><rect x="8.2" y="9.2" width="7.6" height="6.8" rx="1.2" fill="currentColor" stroke="none"/><path d="M8.5 6.2h4.2M9.2 18.6v2.2M12 18.6v2.2M14.8 18.6v2.2" stroke-width="1.6"/></svg>'
 };
 const moldura=l=>{
- const k=l.toLowerCase(),m=new Image();m.className="moldura";m.alt="";m.src=`molduras/${k}.png`;
- const g=new Image();g.className="glossy";g.alt="";g.src="molduras/glossy.png";
+ const k=l.toLowerCase(),m=new Image();m.className="moldura";m.alt="";m.loading="lazy";m.decoding="async";m.src=`molduras/${k}.png`;
+ const g=new Image();g.className="glossy";g.alt="";g.loading="lazy";g.decoding="async";g.src="molduras/glossy.png";
  const t=document.createElement("div");t.className=`topo-m ${k}`;t.innerHTML=`${svgsLoja[l]||""}<span>${l.toUpperCase()}</span>`;
  return[m,g,t];
 };
@@ -411,11 +479,17 @@ let modosCache={};
 function matchModo(j){
  const m=$("modo")?.value||"";if(!m)return true;
  const list=modosCache[j.nome.toLowerCase()]||[];
- return list.some(x=>x.toLowerCase().includes(m.toLowerCase())||(m==="Co-operative"&&x.toLowerCase().includes("coop")));
+ return list.some(x=>{
+  const xl=String(x).toLowerCase();
+  if(m==="Single player")return xl.includes("single");
+  if(m==="Co-operative")return xl.includes("co-op")||xl.includes("coop")||xl.includes("co-operative");
+  if(m==="Multiplayer")return xl.includes("multi")||xl.includes("mmo")||xl.includes("pvp");
+  return xl.includes(m.toLowerCase());
+ });
 }
 function isAnimUrl(u){return /\.(gif|apng)(\?|$)|^http:\/\/capa\.localhost\/custom\/.*\.webp/i.test(u||"")}
 function anexarCapa(qd,src,alt){
- const img=new Image();img.alt=alt;img.loading="lazy";img.onerror=()=>img.hidden=true;
+ const img=new Image();img.alt=alt;img.loading="lazy";img.decoding="async";img.onerror=()=>img.hidden=true;
  if(isAnimUrl(src)){
   const sameOrigin=src.startsWith("http://capa.localhost/");
   if(sameOrigin){
@@ -426,25 +500,61 @@ function anexarCapa(qd,src,alt){
  }else qd.append(img);
  img.src=src;
 }
+let gradeRenderizados=0,gradePins=new Set(),gradeObs=null;
+function criarCard(j,i,pins){
+ const c=document.createElement("button"),qd=document.createElement("span");
+ c.className=j.instalado?"capa":"capa fora";c.style.setProperty("--m",cores[j.launcher]);qd.className="quadro";qd.textContent=j.nome;
+ if(j.customCapa)anexarCapa(qd,j.customCapa,j.nome);
+ else if(j.appid){const img=new Image();img.alt=j.nome;img.loading="lazy";img.decoding="async";foto(img,j.appid,"capa","library_600x900.jpg");qd.append(img)}
+ else if(j.capa)anexarCapa(qd,j.capa,j.nome);
+ if(pins.has(j.chave)){const pb=el("span","","pin-badge");pb.title="Fixado no topo";pb.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';qd.append(pb)}
+ c.append(qd,...moldura(j.launcher));if(i<24){c.classList.add("anim-in");c.style.setProperty("--d",(i*16)+"ms")}if(tab===2)c.append(el("span",delta(j)?"+"+horas(delta(j)):"jogado no mês","faixa"));c.onclick=()=>escolher(i);return c;
+}
+function garantirSentinela(){
+ let sent=$("grade-sent");
+ if(gradeRenderizados<lista.length){
+  if(!sent){sent=document.createElement("div");sent.id="grade-sent";sent.style.cssText="height:1px;grid-column:1/-1"}
+  $("grade").append(sent);
+  if(!gradeObs){
+   gradeObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))carregarMaisGrade(gradeRenderizados+36)},{root:$("grade"),rootMargin:"300px"});
+  }
+  gradeObs.observe(sent);
+ }else if(sent){gradeObs?.unobserve(sent);sent.remove()}
+}
+function carregarMaisGrade(ate){
+ const alvo=Math.min(lista.length,ate);
+ if(alvo<=gradeRenderizados)return;
+ const frag=document.createDocumentFragment();
+ for(let i=gradeRenderizados;i<alvo;i++)frag.append(criarCard(lista[i],i,gradePins));
+ const sent=$("grade-sent");
+ if(sent)$("grade").insertBefore(frag,sent);else $("grade").append(frag);
+ gradeRenderizados=alvo;
+ garantirSentinela();
+}
 function desenhar(){
  const q=$("busca").value.toLowerCase(),f=$("filtro").value,o=$("ordem").value,s=$("inst").value;
- const pins=new Set(fixados());
+ gradePins=new Set(fixados());
  lista=todos.filter(j=>j.nome.toLowerCase().includes(q)&&(f==="Todos"||j.launcher===f)&&matchModo(j)&&extraFiltro(j)&&(s==="Instalados ou não"||(s==="Instalados")===j.instalado)).sort((a,b)=>{
-  const pa=pins.has(a.chave)?1:0,pb=pins.has(b.chave)?1:0;
+  const pa=gradePins.has(a.chave)?1:0,pb=gradePins.has(b.chave)?1:0;
   if(pa!==pb)return pb-pa;
   return o==="Maior tamanho"?(b.bytes||0)-(a.bytes||0):o==="Mais jogados"?(b.minutos||0)-(a.minutos||0):(o==="A–Z"?1:-1)*a.nome.localeCompare(b.nome);
  });
  if(tab===2){lista=lista.filter(noMes).sort((a,b)=>delta(b)-delta(a)||b.ultimo-a.ultimo);$("total").textContent=`${lista.length} jogos neste mês · ${horas(lista.reduce((s,j)=>s+delta(j),0))} registradas`}
- $("grade").replaceChildren(...lista.map((j,i)=>{
-  const c=document.createElement("button"),qd=document.createElement("span");
-  c.className=j.instalado?"capa":"capa fora";c.style.setProperty("--m",cores[j.launcher]);qd.className="quadro";qd.textContent=j.nome;
-  if(j.customCapa)anexarCapa(qd,j.customCapa,j.nome);
-  else if(j.appid){const img=new Image();img.alt=j.nome;img.loading="lazy";foto(img,j.appid,"capa","library_600x900.jpg");qd.append(img)}
-  else if(j.capa)anexarCapa(qd,j.capa,j.nome);
-  if(pins.has(j.chave)){const pb=el("span","","pin-badge");pb.title="Fixado no topo";pb.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';qd.append(pb)}
-  c.append(qd,...moldura(j.launcher));if(i<24){c.classList.add("anim-in");c.style.setProperty("--d",(i*16)+"ms")}if(tab===2)c.append(el("span",delta(j)?"+"+horas(delta(j)):"jogado no mês","faixa"));c.onclick=()=>escolher(i);c.onmousemove=paralaxe;c.onmouseleave=()=>["--rx","--ry","--px","--py"].forEach(p=>c.style.removeProperty(p));return c}));
+ if(gradeObs)gradeObs.disconnect();
+ $("grade").replaceChildren();
+ gradeRenderizados=0;
+ carregarMaisGrade(48);
  escolher(0);
 }
+let gradeHover=null;
+$("grade").addEventListener("pointermove",e=>{
+ const c=e.target.closest?.(".capa");
+ if(c){if(gradeHover&&gradeHover!==c)["--rx","--ry","--px","--py"].forEach(p=>gradeHover.style.removeProperty(p));gradeHover=c;paralaxe(e,c)}
+},{passive:true});
+$("grade").addEventListener("pointerout",e=>{
+ const c=e.target.closest?.(".capa");
+ if(c&&!c.contains(e.relatedTarget)){["--rx","--ry","--px","--py"].forEach(p=>c.style.removeProperty(p));if(gradeHover===c)gradeHover=null}
+});
 const catLabels={evento:"EVENTO",hotfix:"HOTFIX",patch:"PATCH",comunidade:"COMUNIDADE",devlog:"DEVLOG",promocao:"PROMOÇÃO"};
 const platLabels={steam:"Steam",epic:"Epic Games",gog:"GOG",manual:"Manual / Outros"};
 let newsCat="todas",newsPlat="todas",newsVis=[];
@@ -469,14 +579,21 @@ function matchCat(n,c){
  if(c==="patches")return n.category==="patch"||n.category==="hotfix";
  return n.category===c;
 }
+const isNewsInst=n=>todos.some(j=>j.instalado&&(String(j.appid)===String(n.gameId)||j.chave===n.gameId));
 function renderNewsSidebar(){
  const sb=$("news-sidebar"),q=$("busca").value.trim().toLowerCase();
- const basePlat=news.filter(n=>(newsPlat==="todas"||n.platform===newsPlat)&&(!q||n.title.toLowerCase().includes(q)||n.gameName.toLowerCase().includes(q)));
- const baseCat=news.filter(n=>matchCat(n,newsCat)&&(!q||n.title.toLowerCase().includes(q)||n.gameName.toLowerCase().includes(q)));
+ const matchQ=n=>!q||n.title.toLowerCase().includes(q)||n.gameName.toLowerCase().includes(q);
+ const matchEsc=n=>newsEscopo==="todos"||isNewsInst(n);
+ const basePlat=news.filter(n=>matchEsc(n)&&(newsPlat==="todas"||n.platform===newsPlat)&&matchQ(n));
+ const baseCat=news.filter(n=>matchEsc(n)&&matchCat(n,newsCat)&&matchQ(n));
+ const baseEscopo=news.filter(n=>matchCat(n,newsCat)&&(newsPlat==="todas"||n.platform===newsPlat)&&matchQ(n));
  const mk=(lbl,cnt,on,fn,pill)=>{const b=el("button","","sidebar-item"+(on?" is-active":""));b.append(el("span",lbl),el("span",String(cnt),pill&&cnt>0?"sidebar-pill-unread":"sidebar-cnt"));b.onclick=fn;return b};
+ const escopos=[["todos","Toda a biblioteca"],["inst","Apenas instalados"]];
  const cats=[["todas","Todas as notícias"],["naolidas","Não lidas"],["evento","Eventos"],["patches","Atualizações / Patches"],["devlog","Devlogs"],["promocao","Promoções"],["comunidade","Comunidade"]];
  const plats=[["todas","Todas"],["steam","Steam"],["epic","Epic Games"],["gog","GOG"],["manual","Manual / Outros"]];
  sb.replaceChildren(
+  el("div","EXIBIR","sidebar-sec"),
+  ...escopos.map(([k,lbl])=>mk(lbl,baseEscopo.filter(n=>k==="todos"||isNewsInst(n)).length,newsEscopo===k,()=>{newsEscopo=k;renderNews()},false)),
   el("div","CATEGORIAS","sidebar-sec"),
   ...cats.map(([k,lbl])=>mk(lbl,basePlat.filter(n=>matchCat(n,k)).length,newsCat===k,()=>{newsCat=k;renderNews()},k==="naolidas")),
   el("div","POR PLATAFORMA","sidebar-sec"),
@@ -486,57 +603,155 @@ function renderNewsSidebar(){
 function ver(i){
  if(!newsVis.length){$("ntit").textContent="Nenhuma notícia neste filtro";$("ninfo").replaceChildren();$("ntxt").replaceChildren();$("narte").style.backgroundImage="";$("ler").hidden=$("abrir-bib").hidden=true;return}
  const n=newsVis[nsel=Math.max(0,Math.min(i,newsVis.length-1))];if(!n)return;
+ const mudou=n.id!==ultNoticia;
  if(!n.isRead){n.isRead=true;invoke("mark_news_read",{newsId:n.id}).catch(()=>{});renderNewsSidebar()}
- document.querySelectorAll("#lnews .news-card").forEach(c=>{const on=c.dataset.id===n.id;c.classList.toggle("is-selected",on);if(on){c.scrollIntoView({block:"nearest"});c.querySelector(".news-card__unread-dot")?.remove()}});
+ document.querySelectorAll("#lnews .news-card").forEach(c=>{const on=c.dataset.id===n.id;c.classList.toggle("is-selected",on);if(on){if(mudou)c.scrollIntoView({block:"nearest"});c.querySelector(".news-card__unread-dot")?.remove()}});
  const fullDate=formatFullDate(n.publishedAt);
  $("ninfo").replaceChildren(el("span",catLabels[n.category]||"EVENTO","badge badge-"+n.category),el("span",`${n.gameName} · ${platLabels[n.platform]||n.platform} · ${fullDate}`));
  $("ntit").textContent=n.title;
  $("ntxt").replaceChildren(...(n.bodyParagraphs||[]).map(p=>el("p",p)));
  const gid=Number(n.gameId);
  const nImg=Number.isFinite(gid)&&gid>0?hero(gid):`url("${n.thumbnailUrl}")`;
- $("narte").style.backgroundImage=nImg;setFundo(nImg);
- if(n.id!==ultNoticia){ultNoticia=n.id;replay(document.querySelector("#news-reader .reader-info"),"anim-in")}
+ const nBgImg=Number.isFinite(gid)&&gid>0?heroBg(gid):`url("${n.thumbnailUrl}")`;
+ $("narte").style.backgroundImage=nImg;setFundo(nBgImg);
+ if(mudou){ultNoticia=n.id;replay(document.querySelector("#news-reader .reader-info"),"anim-in")}
  $("ler").hidden=!n.url;
  $("abrir-bib").hidden=!todos.some(j=>String(j.appid)===String(n.gameId)||j.chave===n.gameId);
 }
-function renderNews(){
- const q=$("busca").value.trim().toLowerCase(),dir=$("news-ordem").value==="asc"?1:-1;
- newsVis=news.filter(n=>matchCat(n,newsCat)&&(newsPlat==="todas"||n.platform===newsPlat)&&(!q||n.title.toLowerCase().includes(q)||n.gameName.toLowerCase().includes(q))).sort((a,b)=>dir*a.publishedAt.localeCompare(b.publishedAt));
- renderNewsSidebar();
- const list=$("lnews");list.replaceChildren();
- if(!newsVis.length){list.append(el("div","Nenhuma notícia encontrada para os filtros selecionados.","news-vazio"));ver(0);return}
- let idxGlobal=0,ultimoGrupo="";
- for(const n of newsVis){
-  const g=getTimelineGroup(n.publishedAt);
-  if(g.key!==ultimoGrupo){ultimoGrupo=g.key;list.append(el("div",g.label,"timeline-group-title"+(g.recent?" is-recent":"")))}
-  const idx=idxGlobal++;
-  const c=document.createElement("button");c.className="news-card";c.dataset.id=n.id;
-  const img=new Image();img.className="news-card__thumb";img.loading="lazy";img.alt=n.gameName;
-  const fallbacks=[`http://capa.localhost/${n.gameId}/header`,n.thumbnailUrl,`https://cdn.cloudflare.steamstatic.com/steam/apps/${n.gameId}/library_hero.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${n.gameId}/library_600x900.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${n.gameId}/capsule_231x87.jpg`].filter(Boolean);
-  let fi=0;img.onerror=()=>{fi++;if(fi<fallbacks.length)img.src=fallbacks[fi];else img.style.visibility="hidden"};img.src=fallbacks[0];
-  const body=el("div","","news-card__body");
-  const meta=el("div","","news-card__meta");
-  const rel=el("span",`${n.gameName} · ${formatRelDate(n.publishedAt)}`);rel.title=formatFullDate(n.publishedAt);
-  meta.append(el("span",catLabels[n.category]||"EVENTO","badge badge-"+n.category),rel);
-  body.append(meta,el("div",n.title,"news-card__title"));
-  c.append(img,body);
-  if(!n.isRead)c.append(el("span","","news-card__unread-dot"));
-  if(idx<16){c.classList.add("anim-in");c.style.setProperty("--d",(idx*22)+"ms")}
-  c.onclick=()=>ver(idx);
-  list.append(c);
- }
- ver(Math.min(nsel,newsVis.length-1));
+let newsRenderizados=0,newsUltimoGrupo="",newsObs=null;
+function criarNewsCard(n,idx,prevId){
+ const c=document.createElement("button");c.className="news-card";c.dataset.id=n.id;
+ const img=new Image();img.className="news-card__thumb";img.loading="lazy";img.decoding="async";img.alt=n.gameName;
+ const fallbacks=[`http://capa.localhost/${n.gameId}/header`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${n.gameId}/capsule_231x87.jpg`,`https://cdn.cloudflare.steamstatic.com/steam/apps/${n.gameId}/header_292x136.jpg`,n.thumbnailUrl].filter(Boolean);
+ let fi=0;img.onerror=()=>{fi++;if(fi<fallbacks.length)img.src=fallbacks[fi];else img.style.visibility="hidden"};img.src=fallbacks[0];
+ const body=el("div","","news-card__body");
+ const meta=el("div","","news-card__meta");
+ const rel=el("span",`${n.gameName} · ${formatRelDate(n.publishedAt)}`);rel.title=formatFullDate(n.publishedAt);
+ meta.append(el("span",catLabels[n.category]||"EVENTO","badge badge-"+n.category),rel);
+ body.append(meta,el("div",n.title,"news-card__title"));
+ c.append(img,body);
+ if(!n.isRead)c.append(el("span","","news-card__unread-dot"));
+ if(idx<16&&!prevId){c.classList.add("anim-in");c.style.setProperty("--d",(idx*22)+"ms")}
+ c.onclick=()=>ver(idx);
+ return c;
 }
-async function carregarNoticias(){
- if(carregou)return;carregou=true;
- $("ntit").textContent="Carregando notícias…";
- const ids=[...todos].sort((a,b)=>(b.minutos||0)-(a.minutos||0)).filter(j=>j.appid&&j.instalado).map(j=>j.appid);
- try{news=await invoke("get_news",{ids})}catch(e){news=[];carregou=false;$("ntit").textContent="Erro ao carregar notícias: "+e;return}
- if(news.length)renderNews();else{$("ntit").textContent="Sem notícias (verifique a internet)";carregou=false;renderNewsSidebar()}
+function garantirNewsSent(){
+ let sent=$("news-sent");
+ if(newsRenderizados<newsVis.length){
+  if(!sent){sent=document.createElement("div");sent.id="news-sent";sent.style.cssText="height:1px"}
+  $("lnews").append(sent);
+  if(!newsObs)newsObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))carregarMaisNews(newsRenderizados+25)},{root:$("news-timeline"),rootMargin:"300px"});
+  newsObs.observe(sent);
+ }else if(sent){newsObs?.unobserve(sent);sent.remove()}
+}
+function carregarMaisNews(ate,prevId){
+ const alvo=Math.min(newsVis.length,ate);
+ if(alvo<=newsRenderizados)return;
+ const frag=document.createDocumentFragment();
+ for(let i=newsRenderizados;i<alvo;i++){
+  const n=newsVis[i],g=getTimelineGroup(n.publishedAt);
+  if(g.key!==newsUltimoGrupo){newsUltimoGrupo=g.key;frag.append(el("div",g.label,"timeline-group-title"+(g.recent?" is-recent":"")))}
+  frag.append(criarNewsCard(n,i,prevId));
+ }
+ const sent=$("news-sent");
+ if(sent)$("lnews").insertBefore(frag,sent);else $("lnews").append(frag);
+ newsRenderizados=alvo;
+ garantirNewsSent();
+}
+function renderNews(keepSelId){
+ const prevId=keepSelId??newsVis[nsel]?.id;
+ const q=$("busca").value.trim().toLowerCase(),dir=$("news-ordem").value==="asc"?1:-1;
+ newsVis=news.filter(n=>(newsEscopo==="todos"||isNewsInst(n))&&matchCat(n,newsCat)&&(newsPlat==="todas"||n.platform===newsPlat)&&(!q||n.title.toLowerCase().includes(q)||n.gameName.toLowerCase().includes(q))).sort((a,b)=>dir*a.publishedAt.localeCompare(b.publishedAt));
+ renderNewsSidebar();
+ if(newsObs)newsObs.disconnect();
+ const list=$("lnews");list.replaceChildren();
+ newsRenderizados=0;newsUltimoGrupo="";
+ if(!newsVis.length){list.append(el("div","Nenhuma notícia encontrada para os filtros selecionados.","news-vazio"));ver(0);return}
+ const keepIdx=prevId?newsVis.findIndex(x=>x.id===prevId):-1;
+ const alvo=Math.max(35,keepIdx>=0?keepIdx+12:35);
+ carregarMaisNews(alvo,prevId);
+ ver(keepIdx>=0?keepIdx:Math.min(nsel,newsVis.length-1));
+}
+async function carregarNoticias(forcar=false){
+ const ord=(a,b)=>(b.ultimo||0)-(a.ultimo||0)||(b.minutos||0)-(a.minutos||0);
+ const comApp=todos.filter(j=>j.appid);
+ const prior=[...comApp.filter(j=>j.instalado).sort(ord),...comApp.filter(j=>!j.instalado).sort(ord)];
+ const seen=new Set(),alvo=[];
+ for(const j of prior){if(!seen.has(j.appid)){seen.add(j.appid);alvo.push(j)}}
+ if(!forcar&&carregou&&news.length&&(Date.now()-newsLoadedAt)<15*60*1000&&newsTotalAppids>=alvo.length)return;
+ const gen=++newsGen;
+ const prog=$("news-prog");
+ const readIds=new Set(news.filter(x=>x.isRead).map(x=>x.id));
+ const mesclarNews=novos=>{
+  const map=new Map(news.map(x=>[x.id,x]));
+  for(const it of novos){
+   const old=map.get(it.id);
+   const isRead=Boolean(it.isRead||old?.isRead||readIds.has(it.id));
+   map.set(it.id,{...it,isRead});
+  }
+  news=[...map.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,250);
+  renderNews(newsVis[nsel]?.id);
+ };
+ if(!news.length){
+  const cached=await invoke("news_cache_ler").catch(()=>[]);
+  if(gen!==newsGen)return;
+  if(cached.length){news=cached;renderNews()}
+ }
+ if(!alvo.length){
+  prog.hidden=true;
+  if(!news.length)$("ntit").textContent="Sem jogos Steam para buscar notícias";
+  return;
+ }
+ prog.hidden=false;prog.textContent=`Atualizando notícias… (0/${alvo.length} jogos)`;
+ if(!news.length)$("ntit").textContent="Carregando notícias…";
+ try{
+  const w1=alvo.slice(0,40);
+  const nomes1=Object.fromEntries(w1.map(j=>[String(j.appid),j.nome]));
+  const p1=await invoke("get_news",{ids:w1.map(j=>j.appid),nomes:nomes1,porJogo:4,minTs:0});
+  if(gen!==newsGen)return;
+  if(forcar)news=[];
+  if(p1.length)mesclarNews(p1);
+  prog.textContent=`Buscando notícias da biblioteca… (${w1.length}/${alvo.length} jogos)`;
+  const cut90=Math.floor(Date.now()/1000)-90*86400;
+  for(let i=40;i<alvo.length;i+=100){
+   if(gen!==newsGen)return;
+   const chunk=alvo.slice(i,i+100);
+   const nomesC=Object.fromEntries(chunk.map(j=>[String(j.appid),j.nome]));
+   const parte=await invoke("get_news",{ids:chunk.map(j=>j.appid),nomes:nomesC,porJogo:2,minTs:cut90}).catch(()=>[]);
+   if(gen!==newsGen)return;
+   if(parte.length)mesclarNews(parte);
+   prog.textContent=`Buscando notícias da biblioteca… (${Math.min(i+chunk.length,alvo.length)}/${alvo.length} jogos)`;
+  }
+  if(gen!==newsGen)return;
+  prog.hidden=true;
+  if(news.length){
+   carregou=true;newsLoadedAt=Date.now();newsTotalAppids=alvo.length;
+   invoke("news_cache_salvar",{itens:news.slice(0,200)}).catch(()=>{});
+  }else{
+   $("ntit").textContent="Sem notícias (verifique a internet)";
+   carregou=false;renderNewsSidebar();
+  }
+ }catch(e){
+  if(gen!==newsGen)return;
+  prog.hidden=true;
+  if(!news.length){carregou=false;$("ntit").textContent="Erro ao carregar notícias: "+e}
+ }
 }
 const play=()=>{const j=lista[sel];if(!j)return;(!j.instalado?(j.instalar?invoke("abrir",{url:j.instalar}):invoke("instalar",{id:j.appid})):j.caminho?invoke("executar",{caminho:j.caminho}):invoke("jogar",{chave:j.chave})).catch(e=>{$("aviso").textContent=e;$("painel").hidden=false})};
 const ler=()=>newsVis[nsel]&&invoke("abrir",{url:newsVis[nsel].url}).catch(alert);
-const abrirBib=()=>{const n=newsVis[nsel];if(!n)return;aba(0);const i=lista.findIndex(j=>String(j.appid)===String(n.gameId)||j.chave===n.gameId);if(i>=0)escolher(i)};
+const abrirBib=()=>{
+ const n=newsVis[nsel];if(!n)return;
+ window.agendarOtimizarMem?.(3500);
+ aba(0);
+ let i=lista.findIndex(j=>String(j.appid)===String(n.gameId)||j.chave===n.gameId);
+ if(i<0){
+  $("inst").value="Instalados ou não";$("filtro").value="Todos";$("modo").value="";$("busca").value="";
+  if(typeof colecao!=="undefined"){colecao="";if(typeof barra==="function")barra()}
+  desenhar();
+  i=lista.findIndex(j=>String(j.appid)===String(n.gameId)||j.chave===n.gameId);
+ }
+ if(i>=0)escolher(i);
+};
 let tab=0;
 function aba(t){
  tab=t;$("jogos").hidden=t===1;$("news").hidden=t!==1;$("total").hidden=t!==2;
@@ -544,20 +759,23 @@ function aba(t){
  const isNews=t===1;
  $("busca").placeholder=isNews?"Buscar notícias...":"Buscar na biblioteca...";
  $("filtro").hidden=isNews;$("modo").hidden=isNews;$("inst").hidden=isNews;$("ordem").hidden=isNews;$("news-ordem").hidden=!isNews;
- if(isNews){carregarNoticias();if(news.length)renderNews()}else desenhar();
+ if(isNews){carregarNoticias(false);if(news.length)renderNews()}else{$("lnews").replaceChildren();$("narte").style.backgroundImage="";desenhar();window.agendarOtimizarMem?.(800)}
 }
 $("play").onclick=play;$("ler").onclick=ler;$("abrir-bib").onclick=abrirBib;$("tJ").onclick=()=>aba(0);$("tN").onclick=()=>aba(1);$("tR").onclick=()=>aba(2);
 $("busca").oninput=()=>tab===1?renderNews():desenhar();
 $("filtro").onchange=$("modo").onchange=$("ordem").onchange=$("inst").onchange=desenhar;
 $("news-ordem").onchange=renderNews;
-$("refresh").onclick=async()=>{const b=$("refresh");b.classList.add("girando");b.disabled=true;try{await carregar();if(tab===1){carregou=false;await carregarNoticias()}toast("Biblioteca atualizada!")}catch(e){toast("Erro ao atualizar: "+e)}finally{b.classList.remove("girando");b.disabled=false}};
+$("refresh").onclick=async()=>{const b=$("refresh");b.classList.add("girando");b.disabled=true;try{carregou=false;newsLoadedAt=0;newsTotalAppids=0;window.invalidarPromos?.();await carregar();if(tab===1)await carregarNoticias(true);else if(tab===3)await window.recarregarPromos?.();toast("Biblioteca atualizada!")}catch(e){toast("Erro ao atualizar: "+e)}finally{b.classList.remove("girando");b.disabled=false}};
 $("cfg").onclick=()=>$("painel").hidden=!$("painel").hidden;$("tema").onchange=e=>tema(e.target.value);
 const proximo=id=>{const s=$(id);s.selectedIndex=(s.selectedIndex+1)%s.length;desenhar()};
-// Controle Xbox: A joga/lê, X ordena, Y filtra, LB/RB trocam de aba, direcional navega
-let antes=[];
+// Controle Xbox (event-driven: zero rAF sem controle conectado ou janela oculta)
+let antes=[],gpRaf=0;
 function controle(){
+ gpRaf=0;
+ if(document.hidden)return;
  const p=[...navigator.getGamepads()].find(Boolean);
- if(p&&document.hasFocus()){
+ if(!p)return;
+ if(document.hasFocus()){
   const b=p.buttons.map(x=>x.pressed),novo=i=>b[i]&&!antes[i];
   const col=getComputedStyle($("grade")).gridTemplateColumns.split(" ").length;
   if(novo(4))aba((tab+3)%4);if(novo(5))aba((tab+1)%4);if(novo(8))cheia();
@@ -567,24 +785,45 @@ function controle(){
    if(novo(12))escolher(sel-col);if(novo(13))escolher(sel+col);
   }
   else{if(novo(0))ler();if(novo(12))ver(nsel-1);if(novo(13))ver(nsel+1)}
+  window.onGamepadExtra?.(novo);
   antes=b;
  }
- requestAnimationFrame(controle);
+ gpRaf=requestAnimationFrame(controle);
 }
-controle();
+function syncGamepadLoop(){
+ const has=[...navigator.getGamepads()].some(Boolean);
+ if(has&&!document.hidden&&!gpRaf)gpRaf=requestAnimationFrame(controle);
+ else if((!has||document.hidden)&&gpRaf){cancelAnimationFrame(gpRaf);gpRaf=0}
+}
+window.addEventListener("gamepadconnected",syncGamepadLoop);
+window.addEventListener("gamepaddisconnected",syncGamepadLoop);
+document.addEventListener("visibilitychange",()=>{
+ document.documentElement.classList.toggle("paused",document.hidden);
+ if(document.hidden)cache.clear();
+ syncGamepadLoop();
+});
+syncGamepadLoop();
 
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
 const manuais=()=>JSON.parse(localStorage.manuais||"[]");
 const gb=b=>(b/1073741824).toLocaleString("pt-BR",{maximumFractionDigits:1})+" GB";
 const horas=m=>(m/60).toLocaleString("pt-BR",{maximumFractionDigits:1})+" h";
 const cache=new Map();
+const CACHE_MAX=30;
+function cacheSet(k,v){
+ if(cache.has(k))cache.delete(k);
+ else if(cache.size>=CACHE_MAX)cache.delete(cache.keys().next().value);
+ cache.set(k,v);
+ return v;
+}
 const tileIcon={
  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
  dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>',
  disk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 16h.01M10 16h.01M2 12h20"/></svg>',
  ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>',
  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>',
- clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ mode:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.2"/><path d="M16 14.3c2.4.3 4.5 1.8 4.5 4.7"/></svg>'
 };
 function mkTile(val,lbl,ico,onClick){
  const d=el(onClick?"button":"div");
@@ -601,13 +840,13 @@ async function detalhes(j){
  if(!j.appid)return;
  const igual=()=>lista[sel]?.chave===j.chave;
  if(localStorage.chave){
-  if(!cache.has(j.appid))cache.set(j.appid,invoke("conquistas",{chave:localStorage.chave,id:j.appid}));
+  if(!cache.has(j.appid))cacheSet(j.appid,invoke("conquistas",{chave:localStorage.chave,id:j.appid}));
   const c=await cache.get(j.appid);if(!igual())return;
   if(c.length){const n=c.filter(x=>x[0]).length,barra=el("div","","barra"),i=el("i"),ic=el("div","","icones");i.style.width=n/c.length*100+"%";barra.append(i);
    c.sort((a,b)=>b[0]-a[0]).slice(0,12).forEach(([,nome,url])=>{if(url){const m=el("img");m.src=url;m.title=m.alt=nome;ic.append(m)}});
    $("conq").replaceChildren(el("p",`Conquistas ${n}/${c.length}`),barra,ic)}
  }else $("conq").replaceChildren(el("small","Coloque sua chave da Steam em ⚙ para ver as conquistas."));
- const k="n"+j.appid;if(!cache.has(k))cache.set(k,invoke("noticias",{ids:[j.appid]}));
+ const k="n"+j.appid;if(!cache.has(k))cacheSet(k,invoke("noticias",{ids:[j.appid]}));
  const [u]=await cache.get(k);if(!igual()||!u)return;
  const b=el("button","Última notícia: "+u.titulo);b.onclick=()=>invoke("abrir",{url:u.url});$("ult").replaceChildren(b);
 }
@@ -631,22 +870,24 @@ async function armazenamento(){
   return box}));
 }
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-s]").forEach(x=>{x.classList.toggle("on",x===b);$(x.dataset.s).hidden=x!==b});if(b.dataset.s==="s4")armazenamento()});
-$("fechar").onclick=()=>$("painel").hidden=true;
+$("fechar").onclick=()=>{$("painel").hidden=true;$("discos").replaceChildren();window.agendarOtimizarMem?.(400)};
 // Junta a lista das contas com a local: completa o que falta (capas, horas, detalhes) sem duplicar
 const nrm=s=>(s||"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 function misturar(base,lst){const m=new Map(base.map(j=>[j.chave.toLowerCase(),j]));for(const j of lst){const o=m.get(j.chave.toLowerCase())||base.find(b=>b.launcher===j.launcher&&b.instalado&&((j.catalogo&&b.catalogo===j.catalogo)||nrm(b.nome)===nrm(j.nome)));if(!o){base.push(j);m.set(j.chave.toLowerCase(),j)}else{if(j.nome)o.nome=j.nome;if(j.minutos!=null)o.minutos=Math.max(o.minutos||0,j.minutos);for(const k of["capa","hero","logo","dev","lancamento","instalar","catalogo","namespace"])o[k]??=j[k]}}}
-async function mostrar(base){
+ async function mostrar(base){
  const arts=await invoke("artes_personalizadas").catch(()=>({}));
  todos=base.map(j=>{const a=arts[j.chave];return {...j,customCapa:a?.capa,customHero:a?.hero,customLogo:a?.logo}});
  $("diag").textContent="Jogos: "+["Steam","Epic","GOG","Recomp","Manual"].map(l=>{const t=todos.filter(j=>j.launcher===l);return `${l} ${t.length} (${t.filter(j=>j.instalado).length} instalados)`}).join(" · ");
- const k=lista[sel]?.chave;await juntar();barra();resumo();desenhar();const i=lista.findIndex(j=>j.chave===k);if(i>0)escolher(i);
+ const k=lista[sel]?.chave||localStorage.ultimoJogo;await juntar();barra();resumo();desenhar();const i=lista.findIndex(j=>j.chave===k);if(i>0)escolher(i);
+ window.sincronizarModos?.(todos,true);
 }
 async function carregar(){
  const [locais,recomps]=await Promise.all([invoke("listar_jogos"),invoke("recomp_varrer").catch(()=>[])]);
  const normExe=s=>(s||"").replace(/\//g,"\\").toLowerCase();
  const pathsRecomp=new Set(recomps.map(r=>normExe(r.caminho)));
  const base=[...locais,...recomps,...manuais().filter(m=>!pathsRecomp.has(normExe(m.caminho)))];$("aviso").textContent="";cache.clear();
- base.forEach(j=>{if(j.caminho)j.disco=j.caminho.slice(0,2).toUpperCase()});
+ const rMeta=(()=>{try{return JSON.parse(localStorage.recompMeta||"{}")}catch{return{}}})();
+ base.forEach(j=>{if(rMeta[j.chave]?.caminho)j.caminho=rMeta[j.chave].caminho;if(rMeta[j.chave]?.console)j.console=rMeta[j.chave].console;if(j.caminho)j.disco=j.caminho.slice(0,2).toUpperCase()});
  await mostrar(base);
  window.autoArteRecomps?.(todos);
  manuais().filter(m=>m.bytes==null).forEach(m=>invoke("medir_jogo",{caminho:m.caminho}).then(r=>{localStorage.manuais=JSON.stringify(manuais().map(x=>x.chave===m.chave?{...x,bytes:r.bytes,pasta:r.pasta}:x));base.filter(x=>x.chave===m.chave).forEach(x=>{x.bytes=r.bytes;x.pasta=r.pasta});const t=todos.find(x=>x.chave===m.chave);if(t){t.bytes=r.bytes;t.pasta=r.pasta;if(lista[sel]===t)escolher(sel)}}).catch(()=>{}));
@@ -654,6 +895,10 @@ async function carregar(){
  rs.forEach(r=>r.status==="fulfilled"?misturar(base,r.value):String(r.reason).includes("não conectada")||erros.push(r.reason));
  $("aviso").textContent=erros.join(" · ");
  await mostrar(base);
+ carregou=false;newsLoadedAt=0;newsTotalAppids=0;
+ if(tab===1)carregarNoticias(true);
+ window.sincronizarModos?.(todos,false);
+ window.agendarOtimizarMem?.(2000);
 }
 async function contas(){const c=await invoke("contas");for(const l of["epic","gog"]){$("st-"+l).textContent=c[l]?"Conectada: "+c[l]:"Não conectada";$("in-"+l).hidden=!!c[l];$("out-"+l).hidden=!c[l]}}
 const conectou=()=>{$("aviso").textContent="Carregando a biblioteca da conta…";contas();carregar()};
