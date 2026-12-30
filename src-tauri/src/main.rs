@@ -3,6 +3,7 @@ mod extras;
 mod contas;
 mod artes;
 mod noticias;
+mod recomp;
 use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager};
 use serde::Serialize;
 use serde_json::Value;
@@ -264,7 +265,7 @@ fn main() {
             let r = tauri::http::Response::builder();
             match imagem(req.uri().path()) { Some(b) => r.body(b), None => r.status(404).body(Vec::new()) }.unwrap()
         })
-        .invoke_handler(tauri::generate_handler![listar_jogos, jogar, abrir, noticias, possuidos, conquistas, instalar, executar, discos, extras::sessoes, extras::detalhe, extras::promocoes, extras::abrir_pasta, extras::tela_cheia, extras::iniciar_com_windows, contas::entrar, contas::epic_codigo, contas::contas, contas::sair, contas::conta_epic, contas::conta_gog, artes::sgdb_status, artes::sgdb_salvar, artes::sgdb_buscar_jogos, artes::sgdb_buscar_artes, artes::artes_personalizadas, artes::arte_definir, artes::arte_limpar, extras::medir_jogo, noticias::get_news, noticias::mark_news_read, extras::avaliacoes, extras::hltb, extras::igdb_status, extras::igdb_salvar, extras::igdb_cache, extras::igdb_modos, contas::conquistas_epic, contas::conquistas_gog])
+        .invoke_handler(tauri::generate_handler![listar_jogos, jogar, abrir, noticias, possuidos, conquistas, instalar, executar, discos, extras::sessoes, extras::detalhe, extras::promocoes, extras::abrir_pasta, extras::tela_cheia, extras::iniciar_com_windows, contas::entrar, contas::epic_codigo, contas::contas, contas::sair, contas::conta_epic, contas::conta_gog, artes::sgdb_status, artes::sgdb_salvar, artes::sgdb_buscar_jogos, artes::sgdb_buscar_artes, artes::artes_personalizadas, artes::arte_definir, artes::arte_limpar, artes::auto_arte, extras::medir_jogo, noticias::get_news, noticias::mark_news_read, extras::avaliacoes, extras::hltb, extras::igdb_status, extras::igdb_salvar, extras::igdb_cache, extras::igdb_modos, contas::conquistas_epic, contas::conquistas_gog, recomp::recomp_pastas, recomp::recomp_salvar_pastas, recomp::recomp_varrer, recomp::recomp_inspecionar, recomp::recomp_abrir_mods, recomp::recomp_update])
         .setup(|app| {
             let a = MenuItem::with_id(app, "abrir", "Abrir", true, None::<&str>)?;
             let s = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;

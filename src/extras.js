@@ -24,13 +24,61 @@ async function painel(j){
  const cs=el("div","","chips");Object.keys(c).forEach(n=>{const b=el("button",n,c[n].includes(j.chave)?"on":"");b.onclick=()=>{c[n]=c[n].includes(j.chave)?c[n].filter(x=>x!==j.chave):[...c[n],j.chave];gravar("colecoes",c);barra();painel(j)};cs.append(b)});
  const org=el("div","","org-row");org.append(st,cs);
  const ficha=el("div","","ficha");mais.append(org,ficha);
+ const salvarM=f=>{localStorage.manuais=JSON.stringify(f(manuais()));carregar()};
+ const ehManualSalvo=manuais().some(m=>m.chave===j.chave);
  if(j.launcher==="Manual"){
-  const box=el("div","","acoes"),ren=el("button","Renomear"),rem=el("button","Remover da biblioteca");box.append(ren,rem);mais.append(box);
-  const salvarM=f=>{localStorage.manuais=JSON.stringify(f(manuais()));carregar()};
+  const box=el("div","","acoes"),ren=el("button","Renomear"),conv=el("button","Marcar como Recomp"),rem=el("button","Remover da biblioteca");box.append(ren,conv,rem);mais.append(box);
   ren.onclick=()=>{const i=el("input");i.value=j.nome;box.replaceChildren(i);i.focus();i.onkeydown=e=>{if(e.key==="Enter"&&i.value.trim())salvarM(l=>l.map(m=>m.chave===j.chave?{...m,nome:i.value.trim()}:m));else if(e.key==="Escape")painel(j)}};
+  conv.onclick=async()=>{
+   try{
+    const info=await invoke("recomp_inspecionar",{caminho:j.caminho});
+    salvarM(l=>l.map(m=>m.chave===j.chave?{...m,launcher:"Recomp",console:info.console||"PC Port",repo:info.repo||undefined,mods_url:info.mods_url||undefined,mods_pasta:info.mods_pasta||undefined,local_capa:info.local_capa||undefined,local_hero:info.local_hero||undefined}:m));
+    toast(j.nome+" convertido para Recomp!");
+   }catch(e){toast("Erro: "+e)}
+  };
   rem.onclick=()=>{if(!rem.dataset.ok){rem.dataset.ok=1;rem.textContent="Clique de novo para confirmar";return}
    const c2=colecoes();for(const n in c2)c2[n]=c2[n].filter(x=>x!==j.chave);gravar("colecoes",c2);
    const s=obter("status","{}");delete s[j.chave];gravar("status",s);toast(j.nome+" removido da biblioteca");salvarM(l=>l.filter(m=>m.chave!==j.chave))};
+ }
+ if(j.launcher==="Recomp"){
+  const rbar=el("div","","recomp-bar");
+  const bMods=el("button","📁 Pasta mods/");
+  bMods.onclick=()=>invoke("recomp_abrir_mods",{pasta:j.pasta||j.caminho.replace(/[\\/][^\\/]*$/,""),exe:j.caminho||""}).catch(e=>toast("Erro: "+e));
+  rbar.append(bMods);
+  if(j.mods_url){
+   const bHub=el("button","🌐 Mods");bHub.title="Abrir página de mods da comunidade";
+   bHub.onclick=()=>invoke("abrir",{url:j.mods_url}).catch(()=>{});
+   rbar.append(bHub);
+  }
+  const consoles=["N64","Xbox 360","PS2","GameCube","Dreamcast","SNES","PS1","Wii","PC Port"];
+  const editarConsole=()=>{
+   const selC=el("select");consoles.forEach(cn=>selC.add(new Option(cn)));
+   const rm=obter("recompMeta","{}");selC.value=rm[j.chave]?.console||j.console||"N64";
+   selC.onchange=()=>{const m2=obter("recompMeta","{}");m2[j.chave]={...m2[j.chave],console:selC.value};gravar("recompMeta",m2);j.console=selC.value;escolher(sel)};
+   selC.onblur=()=>painel(j);
+   rbar.append(selC);selC.focus();
+  };
+  const bCons=el("button","Console");bCons.title="Trocar selo do console";bCons.onclick=editarConsole;rbar.append(bCons);
+  $("selo-console").onclick=editarConsole;
+  mais.append(rbar);
+  if(j.repo){
+   const uk="rup:"+j.repo;
+   if(!cache.has(uk))cache.set(uk,invoke("recomp_update",{repo:j.repo}).catch(()=>null));
+   cache.get(uk).then(u=>{
+    if(!u||!u.tag||lista[sel]?.chave!==j.chave)return;
+    const bu=el("button",`⬆ Release ${u.tag}`,"rc-upd");bu.title=`Última versão no GitHub: ${u.name||u.tag}`;
+    bu.onclick=()=>invoke("abrir",{url:u.url}).catch(()=>{});
+    rbar.append(bu);
+   });
+  }
+  if(ehManualSalvo){
+   const box=el("div","","acoes"),ren=el("button","Renomear"),conv=el("button","Mover p/ Manual"),rem=el("button","Remover");box.append(ren,conv,rem);mais.append(box);
+   ren.onclick=()=>{const i=el("input");i.value=j.nome;box.replaceChildren(i);i.focus();i.onkeydown=e=>{if(e.key==="Enter"&&i.value.trim())salvarM(l=>l.map(m=>m.chave===j.chave?{...m,nome:i.value.trim()}:m));else if(e.key==="Escape")painel(j)}};
+   conv.onclick=()=>{salvarM(l=>l.map(m=>m.chave===j.chave?{...m,launcher:"Manual"}:m));toast(j.nome+" movido para Manual")};
+   rem.onclick=()=>{if(!rem.dataset.ok){rem.dataset.ok=1;rem.textContent="Clique de novo";return}
+    const c2=colecoes();for(const n in c2)c2[n]=c2[n].filter(x=>x!==j.chave);gravar("colecoes",c2);
+    const s=obter("status","{}");delete s[j.chave];gravar("status",s);toast(j.nome+" removido da biblioteca");salvarM(l=>l.filter(m=>m.chave!==j.chave))};
+  }
  }
  const campo=(rotulo,valores)=>{const c=el("div"),t=el("div","","tags");valores.forEach(v=>t.append(el("span",v)));c.append(el("small",rotulo),t);ficha.append(c)};
  if(j.tambem)campo("TAMBÉM NA",j.tambem);
@@ -45,8 +93,8 @@ const pg=el("main");pg.id="promo";pg.hidden=true;pg.innerHTML='<div id="pgrade">
 let ofertas;
 async function promos(){
  ofertas??=await invoke("promocoes");
- const ver=o=>{$("pnome").textContent=o.nome;$("ppreco").textContent=`-${o.desconto}% · R$ ${(o.preco/100).toFixed(2).replace(".",",")}${o.desejado?" · na sua lista de desejos":""}`;$("parte").style.backgroundImage=hero(o.id);$("ploja").hidden=false;$("ploja").onclick=()=>invoke("abrir",{url:`https://store.steampowered.com/app/${o.id}`})};
- $("pgrade").replaceChildren(...ofertas.map(o=>{const c=el("button","","capa"),q=el("span",o.nome,"quadro"),img=new Image();c.style.setProperty("--m",o.desejado?"#e8b923":cores.Steam);img.loading="lazy";foto(img,o.id,"capa","library_600x900.jpg");q.append(img);c.append(q,...moldura("Steam"),el("span",(o.desejado?"★ ":"")+"-"+o.desconto+"%","faixa"));c.onclick=()=>ver(o);c.onmousemove=paralaxe;return c}));
+ const ver=o=>{$("pnome").textContent=o.nome;$("ppreco").textContent=`-${o.desconto}% · R$ ${(o.preco/100).toFixed(2).replace(".",",")}${o.desejado?" · na sua lista de desejos":""}`;const hi=hero(o.id);$("parte").style.backgroundImage=hi;setFundo(hi);$("ploja").hidden=false;$("ploja").onclick=()=>invoke("abrir",{url:`https://store.steampowered.com/app/${o.id}`})};
+ $("pgrade").replaceChildren(...ofertas.map((o,idx)=>{const c=el("button","","capa"),q=el("span",o.nome,"quadro"),img=new Image();c.style.setProperty("--m",o.desejado?"#e8b923":cores.Steam);img.loading="lazy";foto(img,o.id,"capa","library_600x900.jpg");q.append(img);c.append(q,...moldura("Steam"),el("span",(o.desejado?"★ ":"")+"-"+o.desconto+"%","faixa"));if(idx<24){c.classList.add("anim-in");c.style.setProperty("--d",(idx*16)+"ms")}c.onclick=()=>ver(o);c.onmousemove=paralaxe;c.onmouseleave=()=>["--rx","--ry","--px","--py"].forEach(p=>c.style.removeProperty(p));return c}));
  if(ofertas[0])ver(ofertas[0]);else{$("pnome").textContent="Sem promoções (verifique a internet)";ofertas=undefined}
 }
 tP.onclick=()=>aba(3);
@@ -170,7 +218,7 @@ btnPin.onclick=()=>{
  const j=lista[sel];if(!j)return;
  let f=fixados();f=f.includes(j.chave)?f.filter(x=>x!==j.chave):[j.chave,...f];
  localStorage.fixados=JSON.stringify(f);
- som("ok");syncPin(j);
+ syncPin(j);
  const k=j.chave;desenhar();const i=lista.findIndex(x=>x.chave===k);if(i>=0)escolher(i);
 };
 
@@ -284,21 +332,94 @@ $("save-igdb").onclick=async()=>{
 $("out-igdb").onclick=()=>invoke("igdb_salvar",{clientId:"",clientSecret:""}).then(()=>{$("aviso").textContent="IGDB removido";statusIgdb()});
 statusIgdb();
 
-// ---------- #50 Sons de navegação (Web Audio API — mouse, teclado e gamepad) ----------
-let audioCtx=null,lastHover=null;
+// ---------- #50 Sons de navegação (Web Audio API — Sci-Fi Cinema FM, mouse/teclado/gamepad) ----------
+let audioCtx=null,masterGain=null,dryGain=null,hallBus=null,noiseBuffer=null,lastHover=null;
 const somOn=()=>localStorage.somLigado!=="0";
 const somVol=()=>Number(localStorage.somVolume??60)/100;
+function createReverb(ctx,duration,decay){
+ const len=Math.floor(ctx.sampleRate*duration),buf=ctx.createBuffer(2,len,ctx.sampleRate);
+ for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+ const c=ctx.createConvolver();c.buffer=buf;return c;
+}
+function createNoiseBuffer(ctx,dur){
+ const len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ return buf;
+}
+function ensureAudio(){
+ if(!audioCtx){
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  masterGain=audioCtx.createGain();masterGain.gain.value=somVol();masterGain.connect(audioCtx.destination);
+  dryGain=audioCtx.createGain();dryGain.gain.value=0.92;dryGain.connect(masterGain);
+  const hallWet=audioCtx.createGain();hallWet.gain.value=0.34;
+  hallBus=createReverb(audioCtx,1.1,2.6);hallBus.connect(hallWet);hallWet.connect(masterGain);
+  noiseBuffer=createNoiseBuffer(audioCtx,0.6);
+ }
+ if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
+ masterGain.gain.setTargetAtTime(somVol(),audioCtx.currentTime,0.01);
+ return audioCtx;
+}
+function sendBus(node,bus="dry",wet=1){
+ node.connect(dryGain);
+ if(bus==="hall"&&wet>0){const g=audioCtx.createGain();g.gain.value=wet;node.connect(g);g.connect(hallBus)}
+}
+function tone(type,f0,f1,dur,gain,delay=0,attack=0.004,bus="dry",wet=1){
+ const t0=audioCtx.currentTime+delay,osc=audioCtx.createOscillator(),env=audioCtx.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(f0,t0);
+ if(f1!==f0)osc.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+dur);
+ env.gain.setValueAtTime(0.0001,t0);env.gain.linearRampToValueAtTime(gain,t0+attack);env.gain.exponentialRampToValueAtTime(0.0001,t0+Math.max(dur,attack+0.01));
+ osc.connect(env);sendBus(env,bus,wet);osc.start(t0);osc.stop(t0+dur+0.05);
+}
+function noiseSweep(dur,f0,f1,q,gain,delay=0,type="bandpass",bus="dry",wet=0.6){
+ const t0=audioCtx.currentTime+delay,src=audioCtx.createBufferSource(),flt=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ src.buffer=noiseBuffer;flt.type=type;flt.frequency.setValueAtTime(f0,t0);
+ if(f1!==f0)flt.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t0+dur);
+ flt.Q.setValueAtTime(q,t0);
+ env.gain.setValueAtTime(0.0001,t0);env.gain.linearRampToValueAtTime(gain,t0+0.003);env.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ src.connect(flt);flt.connect(env);sendBus(env,bus,wet);src.start(t0);src.stop(t0+dur+0.03);
+}
+function fmVoice(carrierFreq,modFreq,idxStart,idxEnd,dur,gain,delay=0,bus="hall",wet=1.0,attack=0.008){
+ const t0=audioCtx.currentTime+delay,car=audioCtx.createOscillator(),mod=audioCtx.createOscillator(),modGain=audioCtx.createGain(),env=audioCtx.createGain();
+ car.type="sine";mod.type="sine";
+ car.frequency.setValueAtTime(carrierFreq,t0);mod.frequency.setValueAtTime(modFreq,t0);
+ modGain.gain.setValueAtTime(idxStart,t0);modGain.gain.exponentialRampToValueAtTime(Math.max(1,idxEnd),t0+dur);
+ env.gain.setValueAtTime(0.0001,t0);env.gain.linearRampToValueAtTime(gain,t0+attack);env.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ mod.connect(modGain);modGain.connect(car.frequency);car.connect(env);sendBus(env,bus,wet);
+ mod.start(t0);car.start(t0);mod.stop(t0+dur+0.05);car.stop(t0+dur+0.05);
+}
+function sawSweep(freqs,fStart,fPeak,fEnd,q,dur,gain,delay=0,bus="hall",wet=1.0){
+ const t0=audioCtx.currentTime+delay,flt=audioCtx.createBiquadFilter(),env=audioCtx.createGain();
+ flt.type="lowpass";flt.Q.setValueAtTime(q,t0);flt.frequency.setValueAtTime(fStart,t0);
+ flt.frequency.exponentialRampToValueAtTime(fPeak,t0+dur*0.28);flt.frequency.exponentialRampToValueAtTime(Math.max(60,fEnd),t0+dur);
+ env.gain.setValueAtTime(0.0001,t0);env.gain.linearRampToValueAtTime(gain,t0+Math.min(0.05,dur*0.2));env.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+ flt.connect(env);sendBus(env,bus,wet);
+ freqs.forEach(f=>{const osc=audioCtx.createOscillator();osc.type="sawtooth";osc.frequency.setValueAtTime(f,t0);osc.connect(flt);osc.start(t0);osc.stop(t0+dur+0.05)});
+}
 function som(tipo="tick"){
- if(!somOn())return;
+ if(!somOn()||somVol()<=0)return;
  try{
-  audioCtx??=new(window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime,v=Math.max(0.01,somVol()*0.35);
-  o.connect(g);g.connect(audioCtx.destination);
-  if(tipo==="ok"){o.type="triangle";o.frequency.setValueAtTime(520,t);o.frequency.exponentialRampToValueAtTime(820,t+.08);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)}
-  else if(tipo==="back"){o.type="sine";o.frequency.setValueAtTime(360,t);o.frequency.exponentialRampToValueAtTime(190,t+.09);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.start(t);o.stop(t+.13)}
-  else if(tipo==="tab"){o.type="sine";o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(600,t+.065);g.gain.setValueAtTime(v*.75,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.start(t);o.stop(t+.1)}
-  else{o.type="sine";o.frequency.setValueAtTime(660,t);g.gain.setValueAtTime(v*.55,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.start(t);o.stop(t+.055)}
+  ensureAudio();
+  if(tipo==="ok"){
+   sawSweep([220,329.63],950,1100,320,1.2,0.13,0.045,0,"hall",0.65);
+   fmVoice(523.25,1046.5,95,8,0.12,0.075,0,"hall",0.75,0.005);
+   fmVoice(783.99,1568,70,6,0.14,0.055,0.028,"hall",0.85,0.006);
+  }else if(tipo==="play"){
+   tone("sine",95,42,0.65,0.30,0,0.012,"hall",0.8);
+   sawSweep([110,110.8,165,220],250,3400,600,2.4,0.85,0.12,0.01,"hall",1.2);
+   noiseSweep(0.45,400,2800,1.1,0.07,0.02,"bandpass","hall",1.2);
+   fmVoice(440,880,300,20,0.60,0.055,0.06,"hall",1.2,0.02);
+  }else if(tipo==="pin"){
+   fmVoice(659.25,1318.5,240,12,0.32,0.095,0,"hall",1.2,0.015);
+   fmVoice(987.77,1975.5,200,10,0.38,0.08,0.08,"hall",1.2,0.015);
+  }else if(tipo==="back"){
+   sawSweep([220,98],1400,1400,180,2.6,0.20,0.12,0,"hall",0.9);
+  }else if(tipo==="tab"){
+   noiseSweep(0.18,300,2200,2.2,0.11,0,"bandpass","hall",0.9);
+   fmVoice(165,330,140,12,0.14,0.10,0,"hall",0.8,0.006);
+  }else{
+   const j=0.975+Math.random()*0.05;
+   fmVoice(320*j,640*j,180,10,0.08,0.18,0,"hall",0.9,0.004);
+  }
  }catch{}
 }
 document.addEventListener("pointerenter",e=>{
@@ -308,7 +429,9 @@ document.addEventListener("pointerenter",e=>{
 document.addEventListener("pointerdown",e=>{
  const btn=e.target.closest?.("button,select");
  if(!btn||btn.id==="som-btn")return;
- if(btn.classList.contains("aba"))som("tab");
+ if(btn.id==="play")som("play");
+ else if(btn.id==="btn-pin")som("pin");
+ else if(btn.classList.contains("aba"))som("tab");
  else if(/fechar|cancel|remover|out-|trailer-close/i.test(btn.id))som("back");
  else som("ok");
 },true);
@@ -317,7 +440,23 @@ somCfg.innerHTML='<b>Sons de navegação</b><label><input type="checkbox" id="so
 $("s2").append(somCfg);
 $("som-chk").checked=somOn();$("som-vol").value=String(localStorage.somVolume??60);
 $("som-chk").onchange=e=>{localStorage.somLigado=e.target.checked?"1":"0";syncSomBtn();som("ok")};
-$("som-vol").oninput=e=>{localStorage.somVolume=e.target.value};
+$("som-vol").oninput=e=>{localStorage.somVolume=e.target.value;if(masterGain&&audioCtx)masterGain.gain.setTargetAtTime(somVol(),audioCtx.currentTime,0.01)};
+
+// ---------- v21 Spotlight de vidro + opção Reduzir animações ----------
+document.addEventListener("pointermove",e=>{
+ const p=e.target.closest?.("#tiles > div,#tiles > button,.news-card,#ult button,.disco");
+ if(!p)return;
+ const r=p.getBoundingClientRect();
+ p.style.setProperty("--mx",(e.clientX-r.left)+"px");
+ p.style.setProperty("--my",(e.clientY-r.top)+"px");
+},{passive:true});
+const animCfg=el("div","","som-cfg");
+animCfg.innerHTML='<b>Animações</b><label><input type="checkbox" id="anim-red"> Reduzir animações</label>';
+$("s2").append(animCfg);
+const aplicarStill=on=>document.documentElement.classList.toggle("still",!!on);
+$("anim-red").checked=localStorage.reduzirAnim==="1";
+aplicarStill($("anim-red").checked);
+$("anim-red").onchange=e=>{localStorage.reduzirAnim=e.target.checked?"1":"0";aplicarStill(e.target.checked);som("ok")};
 
 // ---------- #14 Barra de legenda Gamepad + botão de som ----------
 const gpBar=el("footer");gpBar.id="gamepad-bar";
@@ -346,6 +485,52 @@ function controleExtra(){
  requestAnimationFrame(controleExtra);
 }
 controleExtra();
+
+// ---------- Recomps: pastas monitoradas, tipo/console e capas automáticas ----------
+$("mtipo").onchange=()=>{$("mconsole").hidden=$("mtipo").value!=="Recomp"};
+let recompPastasCache=[];
+async function renderRecompDirs(){
+ recompPastasCache=await invoke("recomp_pastas").catch(()=>[]);
+ const box=$("recomp-dirs");box.replaceChildren();
+ if(!recompPastasCache.length){box.append(el("small","Nenhuma pasta adicionada ainda."));return}
+ recompPastasCache.forEach(p=>{
+  const chip=el("span","","recomp-chip"),x=el("button","×");x.title="Remover pasta";
+  x.onclick=async()=>{
+   const next=recompPastasCache.filter(d=>d!==p);
+   await invoke("recomp_salvar_pastas",{pastas:next});
+   await renderRecompDirs();carregar();
+  };
+  chip.append(el("span",p),x);box.append(chip);
+ });
+}
+$("add-recomp-dir").onclick=async()=>{
+ const v=$("recomp-dir").value.trim().replace(/^"|"$/g,"");
+ if(!v){$("aviso").textContent="Informe o caminho da pasta de Recomps";return}
+ await invoke("recomp_salvar_pastas",{pastas:[...recompPastasCache,v]});
+ $("recomp-dir").value="";
+ $("aviso").textContent="Pasta de Recomps adicionada!";
+ await renderRecompDirs();carregar();
+};
+renderRecompDirs();
+
+const autoArteFeita=new Set();
+window.autoArteRecomps=async listaJogos=>{
+ const alvo=listaJogos.filter(j=>j.launcher==="Recomp"&&!j.customCapa&&!j.capa&&!autoArteFeita.has(j.chave));
+ for(const j of alvo){
+  autoArteFeita.add(j.chave);
+  try{
+   const res=await invoke("auto_arte",{chave:j.chave,nome:j.nome,localCapa:j.local_capa||null,localHero:j.local_hero||null});
+   if(res&&(res.capa||res.hero||res.logo)){
+    todos.filter(x=>x.chave===j.chave).forEach(x=>{
+     if(res.capa)x.customCapa=res.capa;
+     if(res.hero)x.customHero=res.hero;
+     if(res.logo)x.customLogo=res.logo;
+    });
+    const k=lista[sel]?.chave;desenhar();const i=lista.findIndex(x=>x.chave===k);if(i>=0)escolher(i);
+   }
+  }catch{}
+ }
+};
 
 barra();
 carregar().catch(e=>{$("nome").textContent="Erro: "+e});

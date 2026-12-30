@@ -43,7 +43,10 @@ pub fn vigiar() {
         let mut sys = sysinfo::System::new();
         let mut jogos = vec![];
         for n in 0u64.. {
-            if n % 10 == 0 { jogos = listar_jogos().into_iter().filter(|j| j.launcher != "Steam" && !j.pasta.is_empty()).collect(); }
+            if n % 10 == 0 {
+                jogos = listar_jogos().into_iter().filter(|j| j.launcher != "Steam" && !j.pasta.is_empty()).collect();
+                jogos.extend(crate::recomp::varrer_jogos_recomp());
+            }
             std::thread::sleep(Duration::from_secs(60));
             sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
             let mut t = sessoes();

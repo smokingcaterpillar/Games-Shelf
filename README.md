@@ -4,7 +4,14 @@ Aplicativo desktop em **Rust + Tauri** para reunir jogos da **Steam**, **Epic Ga
 
 ## Funcionalidades
 
-- **Biblioteca unificada:** Steam, Epic Games, GOG e jogos manuais (`.exe`) em grade de capas com moldura por launcher e detecção de duplicados.
+- **Biblioteca unificada:** Steam, Epic Games, GOG, **Recomps** e jogos manuais (`.exe`/pasta) em grade de capas com moldura física por plataforma e detecção de duplicados.
+- **Suporte completo a Recomps (moldura Rubi/Retrô):**
+  - Pastas monitoradas com scan automático (**⚙ > Adicionar jogo > Pastas de Recomps**).
+  - Catálogo embutido (Zelda *Ocarina of Time* / *Majora's Mask* Recompiled, Ship of Harkinian, 2Ship2Harkinian, Star Fox 64 Recompiled, Sonic Unleashed Recompiled, Goemon 64 Recompiled, Mario Kart 64 / SpaghettiKart, Super Mario 64, Banjo-Kazooie, OpenGOAL Jak 1–3, Perfect Dark e outros) + detecção heurística.
+  - Arrastar `.exe` ou pasta inteira detecta e cadastra automaticamente como `Recomp`, com conversão 1-clique **Manual ↔ Recomp**.
+  - **Selo limpo do console original** (`N64`, `Xbox 360`, `PS2`, etc.) editável no painel direito.
+  - **Capas automáticas em 3 níveis:** SteamGridDB (via API Key) → arquivo local (`cover.png` / `capa.png` / `folder.jpg`) → botão **Trocar arte**.
+  - **Extras no painel direito:** atalho **Pasta mods/**, link para página de mods da comunidade (Thunderstore/GameBanana) e aviso de última release no GitHub.
 - **Jogos instalados e não instalados:**
   - **Steam:** detecta instalados via `libraryfolders.vdf` / `appmanifest_*.acf` e lista todos os jogos comprados via Steam Web API.
   - **Epic Games:** detecta instalados via manifestos `.item` / `.egstore` e lista toda a biblioteca comprada + horas jogadas via login OAuth.
@@ -19,7 +26,7 @@ Aplicativo desktop em **Rust + Tauri** para reunir jogos da **Steam**, **Epic Ga
 - **Notícias:** anúncios oficiais da Steam filtrados para português e inglês.
 - **Promoções:** aba com ofertas da Steam e destaque (★) para jogos da sua lista de desejos.
 - **Configurações e armazenamento:** tela separada com menu lateral (**Conta**, **Aparência**, **Adicionar jogo**, **Armazenamento** por disco).
-- **Personalização:** 9 paletas de cores (incluindo tema claro), fonte Barlow, efeito glass/paralaxe e modo tela cheia (`⛶`).
+- **Personalização:** 9 paletas de cores (incluindo tema claro), fonte Barlow, efeito glass/paralaxe, micro-interações fluidas (com opção **Reduzir animações**), sons de navegação **Sci-Fi Cinema (FM)** com controle de volume e modo tela cheia (`⛶`).
 - **Bandeja do sistema:** fechar a janela esconde o app na bandeja (clique com o botão direito > **Sair** para encerrar) e opção de iniciar com o Windows.
 - **Controle de Xbox:**
   - `Direcional`: navegar
@@ -31,16 +38,17 @@ Aplicativo desktop em **Rust + Tauri** para reunir jogos da **Steam**, **Epic Ga
 
 ## Como instalar e executar
 
-1. Baixe `biblioteca-jogos-windows-v10.zip` na aba **Releases**.
+1. Baixe `Games-Shelf-windows-v0.21.0.zip` na aba **Releases**.
 2. Extraia os dois arquivos (`biblioteca-jogos.exe` e `WebView2Loader.dll`) na **mesma pasta**.
 3. Abra `biblioteca-jogos.exe`.
    - Caso o Windows exiba o aviso do SmartScreen (o executável não possui assinatura digital), clique em **Mais informações > Executar assim mesmo**.
 
-## Como adicionar jogos manualmente
+## Como adicionar jogos manualmente e Recomps
 
-- **Arrastar e soltar (mais fácil):** arraste o arquivo `.exe` do jogo para qualquer lugar da janela. O nome é gerado a partir do arquivo (ex.: `NoRestForTheWicked.exe` vira **No Rest For The Wicked**) e o espaço em disco é medido automaticamente.
-- **Pelo menu:** **⚙ > Adicionar jogo**, cole o caminho completo do `.exe` (ex.: `A:\Jogos\Jogo\Jogo.exe`, não a pasta). Dica: no Explorer, `Shift + botão direito` no `.exe` > **Copiar como caminho**.
-- **Renomear / remover:** selecione o jogo manual e use **Renomear** ou **Remover da biblioteca** no painel direito (remover pede confirmação com um segundo clique).
+- **Arrastar e soltar (mais fácil):** arraste o arquivo `.exe` **ou a pasta inteira** do jogo para qualquer lugar da janela. Recomps conhecidos são classificados automaticamente na moldura **Recomp**; o espaço em disco é medido automaticamente.
+- **Pastas monitoradas de Recomps:** em **⚙ > Adicionar jogo > Pastas de Recomps**, adicione pastas como `A:\Recomps`. Todas as subpastas são escaneadas automaticamente ao abrir ou clicar em **Refresh**.
+- **Pelo menu:** **⚙ > Adicionar jogo**, escolha **Manual** ou **Recomp**, informe o caminho do `.exe` ou pasta e clique em **Adicionar**.
+- **Conversão / renomear / remover:** no painel direito você pode converter entre **Manual** e **Recomp** com 1 clique, trocar o selo do console, renomear ou remover da biblioteca.
 
 ## Como conectar as contas dos launchers
 

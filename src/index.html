@@ -91,6 +91,17 @@ button:not(.capa):active{filter:brightness(.8);scale:.95}
 .topo-m.epic{background:linear-gradient(180deg,#35383e,#15171a)}
 .topo-m.gog{background:linear-gradient(180deg,#7c45c4,#442073)}
 .topo-m.manual{background:linear-gradient(180deg,#228273,#0f443c)}
+.topo-m.recomp{background:linear-gradient(180deg,#b8293d,#57101b)}
+#selo-console{padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.6px;background:#ffffff14;border:1px solid #ffffff26;color:var(--tx);cursor:pointer;line-height:1.2}
+#selo-console:hover{border-color:#ff4d67}
+.recomp-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.recomp-bar button{padding:6px 11px;font-size:12px;font-weight:600;border-radius:9px;background:color-mix(in srgb,var(--pn) 75%,#000);border:1px solid #ffffff22;color:var(--tx);cursor:pointer}
+.recomp-bar button:hover{border-color:#ff4d67}
+.recomp-bar .rc-upd{border-color:#ff4d6780;background:color-mix(in srgb,#a82035 30%,var(--pn))}
+#recomp-dirs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.recomp-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff22;font-size:12px}
+.recomp-chip button{padding:1px 7px;border-radius:99px;border:0;background:#ffffff18;color:var(--tx);cursor:pointer}
+.recomp-chip button:hover{background:#ff4d6766}
 .capa>.faixa{position:absolute;left:1.85%;right:1.85%;bottom:1.14%;z-index:5;border-radius:0 0 6px 6px;text-align:center}
 .capa.sel{outline:3px solid var(--ac);outline-offset:2px}
 /* Nova barra superior */
@@ -215,9 +226,80 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 #ult button{border-radius:13px!important;padding:11px 14px;display:flex;align-items:center;gap:8px;font-size:13px;background:linear-gradient(135deg,#ffffff14,#ffffff03 55%,#00000014),color-mix(in srgb,var(--pn) 70%,transparent)!important;border:1px solid #ffffff1a!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 16px #0004!important}
 #ult button:hover{border-color:color-mix(in srgb,var(--ac) 45%,transparent)!important}
 #mais{gap:10px}
+/* v21 Fluidez e micro-interações (inspirado em scskiller.com; sem alterar layout/molduras/#play) */
+:root{--ease:cubic-bezier(0.2,0.7,0.2,1)}
+@keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes card-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes tile-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rise-sm{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes arte-in{from{opacity:.45;transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes modal-in{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes shine-sweep{0%{transform:translateX(-160%) skewX(-18deg)}28%,100%{transform:translateX(320%) skewX(-18deg)}}
+@keyframes dust-drift{from{background-position:0 0,120px 60px}to{background-position:-320px -180px,-200px -120px}}
+@keyframes soltar-pulse{0%,100%{box-shadow:inset 0 0 36px color-mix(in srgb,var(--ac) 18%,transparent)}50%{box-shadow:inset 0 0 64px color-mix(in srgb,var(--ac) 34%,transparent)}}
+/* Crossfade duplo do wallpaper + poeira ambiente sutil */
+#fundo,#fundo2{position:fixed;inset:-40px;z-index:-2;background:center/cover;filter:blur(32px) saturate(1.15);opacity:0;transform:scale(1.07);transition:opacity .7s var(--ease),transform .9s var(--ease);pointer-events:none;will-change:opacity,transform}
+#fundo.ativo,#fundo2.ativo{opacity:.34;transform:scale(1.02)}
+#poeira{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:radial-gradient(1.5px 1.5px at 24px 36px,#ffffff88 50%,transparent 100%),radial-gradient(1px 1px at 96px 110px,color-mix(in srgb,var(--ac) 75%,#fff) 50%,transparent 100%);background-size:220px 220px,170px 170px;animation:dust-drift 55s linear infinite}
+/* Sublinhado animado nas abas (estilo scskiller.com) */
+header .aba{transition:color .22s var(--ease)}
+header .aba::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:99px;background:var(--ac);box-shadow:0 0 10px var(--ac);transform:scaleX(0);opacity:0;transition:transform .32s var(--ease),opacity .24s ease}
+header .aba:hover::after{transform:scaleX(.55);opacity:.55}
+header .aba.on::after{transform:scaleX(1);opacity:1}
+/* Micro-movimento tátil nos botões e reflexo varrido no #play/#ler */
+button,select,input{transition:background .22s ease,border-color .22s ease,color .22s ease,transform .24s var(--ease),box-shadow .3s var(--ease),filter .22s ease}
+button:not(.capa):not(.aba):not(.sidebar-item):not(.news-card):hover{transform:translateY(-2px)}
+button:not(.capa):not(.aba):not(.sidebar-item):not(.news-card):active{transform:translateY(0) scale(.97)}
+#play::before,#ler::before{content:"";position:absolute;top:0;bottom:0;left:0;width:42%;background:linear-gradient(100deg,transparent,#ffffff70,transparent);transform:translateX(-160%) skewX(-18deg);transition:none;pointer-events:none;animation:shine-sweep 5.5s var(--ease) infinite 1.8s}
+#play:hover::before,#ler:hover::before{transform:translateX(-160%) skewX(-18deg);animation:shine-sweep .85s var(--ease) 1}
+#play:hover,#ler:hover{box-shadow:inset 0 1px #ffffff55,0 0 0 3px color-mix(in srgb,var(--ac) 24%,transparent),0 10px 30px -4px color-mix(in srgb,var(--ac) 78%,transparent)}
+.ico-btn svg{transition:transform .38s var(--ease)}
+#cfg:hover svg{transform:rotate(42deg) scale(1.08)}
+#refresh:not(.girando):hover svg{transform:rotate(35deg) scale(1.08)}
+#refresh+.ico-btn:hover svg{transform:scale(1.12)}
+/* Spotlight de vidro seguindo o ponteiro (estilo .panel scskiller.com) */
+#tiles.tiles>div,#tiles.tiles>button,.news-card,#ult button,.disco{position:relative;overflow:hidden}
+#tiles.tiles>div::after,#tiles.tiles>button::after,.news-card::after,#ult button::after,.disco::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;background:radial-gradient(280px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 16%,transparent),transparent 52%)}
+#tiles.tiles>div:hover::after,#tiles.tiles>button:hover::after,.news-card:hover::after,#ult button:hover::after,.disco:hover::after{opacity:1}
+/* Inclinação 3D suave e entradas escalonadas */
+.capa{transition:transform .45s var(--ease),box-shadow .35s var(--ease),outline-color .25s ease;will-change:transform}
+.capa:hover{transition:transform .1s ease-out,box-shadow .3s var(--ease);transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.06)}
+.capa.anim-in{animation:card-in .38s var(--ease) var(--d,0ms) backwards}
+main:not([hidden]){animation:view-in .36s var(--ease) backwards}
+#arte{overflow:hidden}
+#arte.arte-in{animation:arte-in .42s var(--ease) backwards}
+#logo:not([hidden]){animation:rise-sm .38s var(--ease) backwards}
+.info-topo.anim-in{animation:rise-sm .32s var(--ease) backwards}
+#tiles.tiles>*{animation:tile-in .34s var(--ease) backwards}
+#tiles.tiles>*:nth-child(2){animation-delay:35ms}
+#tiles.tiles>*:nth-child(3){animation-delay:70ms}
+#tiles.tiles>*:nth-child(4){animation-delay:105ms}
+#tiles.tiles>*:nth-child(5){animation-delay:140ms}
+#tiles.tiles>*:nth-child(6){animation-delay:175ms}
+/* Fluidez em Notícias e Sidebar */
+.news-card{transition:transform .26s var(--ease),border-color .22s ease,background .22s ease,box-shadow .3s var(--ease)}
+.news-card:hover{transform:translateX(3px)}
+.news-card.anim-in{animation:card-in .36s var(--ease) var(--d,0ms) backwards}
+.sidebar-item{transition:background .2s ease,color .2s ease,border-color .25s var(--ease),transform .25s var(--ease)}
+.sidebar-item:hover{transform:translateX(2px)}
+.reader-info.anim-in{animation:rise-sm .32s var(--ease) backwards}
+.barra i{transition:width .6s var(--ease)}
+/* Overlays suaves */
+#modal-arte:not([hidden]){animation:fade-in .22s ease backwards}
+#modal-arte:not([hidden]) .modal-box{animation:modal-in .32s var(--ease) backwards}
+#painel:not([hidden]){animation:modal-in .28s var(--ease) backwards}
+#painel section>div:not([hidden]){animation:rise-sm .26s var(--ease) backwards}
+#soltar:not([hidden]){animation:fade-in .2s ease backwards,soltar-pulse 1.8s ease-in-out infinite}
+#toast{opacity:0;transform:translate(-50%,16px) scale(.96);transition:opacity .28s var(--ease),transform .32s var(--ease);pointer-events:none}
+#toast.vis{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+/* Acessibilidade e modo reduzir animações */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}#poeira{display:none}}
+html.still *,html.still *::before,html.still *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+html.still #poeira{display:none}
 </style></head><body>
-<div id="fundo"></div>
-<div id="soltar" hidden>Solte o .exe para adicionar o jogo</div><div id="toast" hidden></div>
+<div id="fundo"></div><div id="fundo2"></div><div id="poeira"></div>
+<div id="soltar" hidden>Solte o .exe ou pasta do jogo para adicionar</div><div id="toast" hidden></div>
 <div id="painel" hidden>
 <nav><h3>CONFIGURAÇÕES</h3><button data-s="s1" class="on">Conta</button><button data-s="s2">Aparência</button><button data-s="s3">Adicionar jogo</button><button data-s="s4">Armazenamento</button><button id="fechar">← Voltar</button></nav>
 <section>
@@ -237,14 +319,15 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 <input id="igdb-id" placeholder="Twitch Client ID"><input id="igdb-sec" type="password" placeholder="Twitch Client Secret"><button id="save-igdb">Salvar e atualizar modos</button>
 <small>Credenciais gratuitas em dev.twitch.tv/console (usadas na API do IGDB). Salvas no Cofre do Windows.</small></div>
 <div id="s2" hidden><h2>Aparência</h2><b>Tema</b><select id="tema"></select></div>
-<div id="s3" hidden><h2>Adicionar jogo</h2><p><b>Jeito mais fácil:</b> arraste o arquivo .exe do jogo para qualquer lugar da janela.</p><input id="mnome" placeholder="Nome (opcional)"><input id="mexe" placeholder="Caminho completo do .exe (ex.: A:\Jogos\Jogo\Jogo.exe)"><button id="add">Adicionar</button></div>
+<div id="s3" hidden><h2>Adicionar jogo</h2><p><b>Jeito mais fácil:</b> arraste o arquivo .exe ou a pasta do jogo para qualquer lugar da janela.</p><input id="mnome" placeholder="Nome (opcional)"><select id="mtipo"><option value="Manual">Tipo: Manual</option><option value="Recomp">Tipo: Recomp</option></select><input id="mconsole" placeholder="Console original (ex.: N64, Xbox 360, PS2)" hidden><input id="mexe" placeholder="Caminho do .exe ou pasta (ex.: A:\Jogos\ZeldaRecomp)"><button id="add">Adicionar</button>
+<h3>Pastas de Recomps (scan automático)</h3><small>Subpastas dentro destas pastas serão escaneadas automaticamente ao abrir ou clicar em Refresh, com detecção de nome, console, capa SteamGridDB, pasta mods/ e updates.</small><div style="display:flex;gap:8px;margin-top:6px"><input id="recomp-dir" placeholder="Ex.: A:\Recomps" style="flex:1"><button id="add-recomp-dir">Adicionar pasta</button></div><div id="recomp-dirs"></div></div>
 <div id="s4" hidden><h2>Armazenamento</h2><div id="discos"></div></div>
 <small id="aviso"></small></section></div>
 <header>
  <div class="nav-abas"><button class="aba on" id="tJ">Jogos</button><button class="aba" id="tN">Notícias</button><button class="aba" id="tR">Resumo do mês</button></div>
  <div class="busca-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><input id="busca" placeholder="Buscar na biblioteca..."></div>
  <div class="hdr-ctrl">
-  <select id="filtro"><option>Todos</option><option>Steam</option><option>Epic</option><option>GOG</option><option>Manual</option></select>
+  <select id="filtro"><option>Todos</option><option>Steam</option><option>Epic</option><option>GOG</option><option>Recomp</option><option>Manual</option></select>
   <select id="modo" title="Modo de jogo (IGDB)"><option value="">Modo: Todos</option><option value="Single player">Single player</option><option value="Co-operative">Co-op</option><option value="Multiplayer">Multiplayer</option></select>
   <select id="inst"><option>Instalados ou não</option><option>Instalados</option><option>Não instalados</option></select>
   <select id="ordem"><option>A–Z</option><option>Z–A</option><option>Mais jogados</option><option>Maior tamanho</option></select>
@@ -255,7 +338,7 @@ header select:hover{border-color:#ffffff44;box-shadow:none!important}
 </header>
 <div id="total" hidden></div>
 <main id="jogos"><div id="grade"></div>
- <aside><div id="arte"><img id="logo" alt=""></div><div class="info"><div class="info-topo"><h2 id="nome">Carregando…</h2><div class="info-meta"><span id="selo"></span><span id="horas"></span></div></div><div class="acoes"><button id="play">Jogar</button><button id="pasta" class="ico-btn" title="Abrir arquivos locais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10H3z"/></svg></button></div><div id="tiles" class="tiles"></div><div id="conq"></div><div id="ult"></div></div></aside>
+ <aside><div id="arte"><img id="logo" alt=""></div><div class="info"><div class="info-topo"><h2 id="nome">Carregando…</h2><div class="info-meta"><span id="selo"></span><span id="selo-console" hidden></span><span id="horas"></span></div></div><div class="acoes"><button id="play">Jogar</button><button id="pasta" class="ico-btn" title="Abrir arquivos locais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 6h6l2 3h10v10H3z"/></svg></button></div><div id="tiles" class="tiles"></div><div id="conq"></div><div id="ult"></div></div></aside>
 </main>
 <main id="news" class="news-layout" hidden>
  <aside id="news-sidebar" class="news-sidebar"></aside>
@@ -268,20 +351,40 @@ const temas={"Azul clássico":["#101822","#1B2838","#66C0F4","#E6EDF3"],"Azul pr
 const $=id=>document.getElementById(id), invoke=window.__TAURI__.core.invoke;
 const cdn=(id,f)=>`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/${f}`;
 let todos=[],lista=[],sel=0,news=[],nsel=0,carregou=false;
-const cores={Steam:"#1565d8",Epic:"#4a4a52",GOG:"#8a3ffc",Manual:"#0f8a6a"};
+const cores={Steam:"#1565d8",Epic:"#4a4a52",GOG:"#8a3ffc",Recomp:"#a82035",Manual:"#0f8a6a"};
 const hero=id=>`url("http://capa.localhost/${id}/hero"),url("${cdn(id,"library_hero.jpg")}")`;
 function foto(img,id,tipo,arquivo){img.hidden=false;img.onerror=()=>{img.onerror=()=>img.hidden=true;img.src=cdn(id,arquivo)};img.src=`http://capa.localhost/${id}/${tipo}`}
 function tema(n){if(!temas[n])n="Azul clássico";["bg","pn","ac","tx"].forEach((v,i)=>document.documentElement.style.setProperty("--"+v,temas[n][i]));localStorage.tema=n;$("tema").value=n}
 Object.keys(temas).forEach(n=>$("tema").add(new Option(n)));tema(localStorage.tema);
+let fundoAtivo=0,fundoAtual="",ultChave="",ultNoticia="";
+function setFundo(imgCss){
+ imgCss=imgCss||"";
+ if(imgCss===fundoAtual)return;
+ fundoAtual=imgCss;
+ const a=$("fundo"),b=$("fundo2");
+ if(!imgCss){a.classList.remove("ativo");b.classList.remove("ativo");return}
+ const prox=fundoAtivo===0?b:a,ant=fundoAtivo===0?a:b;
+ prox.style.backgroundImage=imgCss;
+ void prox.offsetWidth;
+ prox.classList.add("ativo");
+ ant.classList.remove("ativo");
+ fundoAtivo=1-fundoAtivo;
+}
+function replay(node,cls){if(!node)return;node.classList.remove(cls);void node.offsetWidth;node.classList.add(cls)}
 function escolher(i){
  const j=lista[sel=Math.max(0,Math.min(i,lista.length-1))];
  $("play").hidden=!j;$("logo").hidden=true;
- if(!j){$("nome").textContent="Nenhum jogo encontrado";$("selo").textContent=$("horas").textContent="";$("arte").style.backgroundImage=$("fundo").style.backgroundImage="";return}
+ if(!j){ultChave="";$("nome").textContent="Nenhum jogo encontrado";$("selo").textContent=$("horas").textContent="";$("selo-console").hidden=true;$("arte").style.backgroundImage="";setFundo("");return}
  [...$("grade").children].forEach((c,k)=>c.classList.toggle("sel",k===sel));
  $("grade").children[sel].scrollIntoView({block:"nearest"});
+ const rMeta=(()=>{try{return JSON.parse(localStorage.recompMeta||"{}")}catch{return{}}})();
+ const cons=j.launcher==="Recomp"?(rMeta[j.chave]?.console||j.console||""):"";
  $("nome").textContent=j.nome;$("selo").textContent=j.launcher;$("selo").style.setProperty("--m",cores[j.launcher]);
+ $("selo-console").textContent=cons;$("selo-console").hidden=!cons;$("selo-console").title="Clique para alterar o console";
  $("horas").textContent=j.minutos!=null?`${(j.minutos/60).toLocaleString("pt-BR",{maximumFractionDigits:1})} h jogadas`:"";
- $("arte").style.backgroundImage=$("fundo").style.backgroundImage=j.customHero?`url("${j.customHero}")`:j.appid?hero(j.appid):j.hero?`url("${j.hero}")`:"";
+ const hImg=j.customHero?`url("${j.customHero}")`:j.appid?hero(j.appid):j.hero?`url("${j.hero}")`:"";
+ $("arte").style.backgroundImage=hImg;setFundo(hImg);
+ if(j.chave!==ultChave){ultChave=j.chave;replay($("arte"),"arte-in");replay(document.querySelector(".info-topo"),"anim-in")}
  if(j.customLogo){$("logo").onerror=()=>$("logo").hidden=true;$("logo").hidden=false;$("logo").src=j.customLogo}
  else if(j.appid)foto($("logo"),j.appid,"logo","logo.png");
  else if(j.logo){$("logo").onerror=()=>$("logo").hidden=true;$("logo").hidden=false;$("logo").src=j.logo}
@@ -293,7 +396,8 @@ const svgsLoja={
  Steam:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-9.9 8.6l5.4 2.2a2.8 2.8 0 0 1 1.6-.5l2.4-3.5v-.1a3.7 3.7 0 1 1 3.7 3.7h-.1l-3.4 2.5a2.8 2.8 0 0 1-5.6.3L2.2 13.6A10 10 0 1 0 12 2zm-3.2 14.3a2.1 2.1 0 0 0 2.8-1l-.9-.4a1.6 1.6 0 1 1-2.1 1l.2.4zm6.4-9.8a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm0 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>',
  Epic:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 2h18v15.5L12 22l-9-4.5V2zm3 3v10.2l6 2.8 6-2.8V5H6zm2.5 2.2h3.4v1.6h-1.6v1.2h1.5v1.5h-1.5v1.3h1.6v1.6H8.5V7.2zm4.8 0h2.5c1.1 0 1.8.6 1.8 1.7 0 .8-.4 1.3-1 1.5.7.2 1.1.8 1.1 1.6 0 1.2-.8 1.9-2 1.9h-2.4V7.2zm1.8 1.4v1.2h.6c.4 0 .6-.2.6-.6s-.2-.6-.6-.6h-.6zm0 2.5v1.4h.7c.4 0 .6-.2.6-.7s-.2-.7-.6-.7h-.7z"/></svg>',
  GOG:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="3" width="20" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="11" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="900" font-size="6.4">GOG</text><text x="12" y="17.5" text-anchor="middle" font-family="Barlow,sans-serif" font-weight="800" font-size="5.6">COM</text></svg>',
- Manual:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 6h11A4.5 4.5 0 0 1 22 10.5v2a4.5 4.5 0 0 1-7.7 3.2l-1-1h-2.6l-1 1A4.5 4.5 0 0 1 2 12.5v-2A4.5 4.5 0 0 1 6.5 6zM7 9v1.5H5.5V12H7v1.5h1.5V12H10v-1.5H8.5V9H7zm9.5.7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>'
+ Manual:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 6h11A4.5 4.5 0 0 1 22 10.5v2a4.5 4.5 0 0 1-7.7 3.2l-1-1h-2.6l-1 1A4.5 4.5 0 0 1 2 12.5v-2A4.5 4.5 0 0 1 6.5 6zM7 9v1.5H5.5V12H7v1.5h1.5V12H10v-1.5H8.5V9H7zm9.5.7a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+ Recomp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h8.2l4.3 4.3V19.5A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z"/><rect x="8.2" y="9.2" width="7.6" height="6.8" rx="1.2" fill="currentColor" stroke="none"/><path d="M8.5 6.2h4.2M9.2 18.6v2.2M12 18.6v2.2M14.8 18.6v2.2" stroke-width="1.6"/></svg>'
 };
 const moldura=l=>{
  const k=l.toLowerCase(),m=new Image();m.className="moldura";m.alt="";m.src=`molduras/${k}.png`;
@@ -338,7 +442,7 @@ function desenhar(){
   else if(j.appid){const img=new Image();img.alt=j.nome;img.loading="lazy";foto(img,j.appid,"capa","library_600x900.jpg");qd.append(img)}
   else if(j.capa)anexarCapa(qd,j.capa,j.nome);
   if(pins.has(j.chave)){const pb=el("span","","pin-badge");pb.title="Fixado no topo";pb.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2-1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4-1-2 2-2z"/></svg>';qd.append(pb)}
-  c.append(qd,...moldura(j.launcher));if(tab===2)c.append(el("span",delta(j)?"+"+horas(delta(j)):"jogado no mês","faixa"));c.onclick=()=>escolher(i);c.onmousemove=paralaxe;c.onmouseleave=()=>["--rx","--ry","--px","--py"].forEach(p=>c.style.removeProperty(p));return c}));
+  c.append(qd,...moldura(j.launcher));if(i<24){c.classList.add("anim-in");c.style.setProperty("--d",(i*16)+"ms")}if(tab===2)c.append(el("span",delta(j)?"+"+horas(delta(j)):"jogado no mês","faixa"));c.onclick=()=>escolher(i);c.onmousemove=paralaxe;c.onmouseleave=()=>["--rx","--ry","--px","--py"].forEach(p=>c.style.removeProperty(p));return c}));
  escolher(0);
 }
 const catLabels={evento:"EVENTO",hotfix:"HOTFIX",patch:"PATCH",comunidade:"COMUNIDADE",devlog:"DEVLOG",promocao:"PROMOÇÃO"};
@@ -389,7 +493,9 @@ function ver(i){
  $("ntit").textContent=n.title;
  $("ntxt").replaceChildren(...(n.bodyParagraphs||[]).map(p=>el("p",p)));
  const gid=Number(n.gameId);
- $("narte").style.backgroundImage=$("fundo").style.backgroundImage=Number.isFinite(gid)&&gid>0?hero(gid):`url("${n.thumbnailUrl}")`;
+ const nImg=Number.isFinite(gid)&&gid>0?hero(gid):`url("${n.thumbnailUrl}")`;
+ $("narte").style.backgroundImage=nImg;setFundo(nImg);
+ if(n.id!==ultNoticia){ultNoticia=n.id;replay(document.querySelector("#news-reader .reader-info"),"anim-in")}
  $("ler").hidden=!n.url;
  $("abrir-bib").hidden=!todos.some(j=>String(j.appid)===String(n.gameId)||j.chave===n.gameId);
 }
@@ -415,6 +521,7 @@ function renderNews(){
   body.append(meta,el("div",n.title,"news-card__title"));
   c.append(img,body);
   if(!n.isRead)c.append(el("span","","news-card__unread-dot"));
+  if(idx<16){c.classList.add("anim-in");c.style.setProperty("--d",(idx*22)+"ms")}
   c.onclick=()=>ver(idx);
   list.append(c);
  }
@@ -515,7 +622,7 @@ async function armazenamento(){
  const ds=await invoke("discos");
  $("discos").replaceChildren(...ds.map(d=>{
   const meus=todos.filter(j=>j.instalado&&j.disco===d.letra);
-  const partes=["Steam","Epic","GOG","Manual"].map(l=>[l,meus.filter(j=>j.launcher===l).reduce((s,j)=>s+(j.bytes||0),0),cores[l]]);
+  const partes=["Steam","Epic","GOG","Recomp","Manual"].map(l=>[l,meus.filter(j=>j.launcher===l).reduce((s,j)=>s+(j.bytes||0),0),cores[l]]);
   partes.push(["Outros",Math.max(0,d.total-d.livre-partes.reduce((s,p)=>s+p[1],0)),"#e8b923"],["Espaço livre",d.livre,"#889"]);
   const box=el("div","","disco"),barra=el("div","","seg"),leg=el("div","","leg");
   partes.filter(p=>p[1]>0).forEach(([n,v,cor])=>{const i=el("i"),s=el("span",`● ${n.toUpperCase()} ${gb(v)}`);i.style.width=v/d.total*100+"%";i.style.background=s.style.color=cor;barra.append(i);leg.append(s)});
@@ -531,13 +638,17 @@ function misturar(base,lst){const m=new Map(base.map(j=>[j.chave.toLowerCase(),j
 async function mostrar(base){
  const arts=await invoke("artes_personalizadas").catch(()=>({}));
  todos=base.map(j=>{const a=arts[j.chave];return {...j,customCapa:a?.capa,customHero:a?.hero,customLogo:a?.logo}});
- $("diag").textContent="Jogos: "+["Steam","Epic","GOG","Manual"].map(l=>{const t=todos.filter(j=>j.launcher===l);return `${l} ${t.length} (${t.filter(j=>j.instalado).length} instalados)`}).join(" · ");
+ $("diag").textContent="Jogos: "+["Steam","Epic","GOG","Recomp","Manual"].map(l=>{const t=todos.filter(j=>j.launcher===l);return `${l} ${t.length} (${t.filter(j=>j.instalado).length} instalados)`}).join(" · ");
  const k=lista[sel]?.chave;await juntar();barra();resumo();desenhar();const i=lista.findIndex(j=>j.chave===k);if(i>0)escolher(i);
 }
 async function carregar(){
- const base=[...await invoke("listar_jogos"),...manuais()];$("aviso").textContent="";cache.clear();
+ const [locais,recomps]=await Promise.all([invoke("listar_jogos"),invoke("recomp_varrer").catch(()=>[])]);
+ const normExe=s=>(s||"").replace(/\//g,"\\").toLowerCase();
+ const pathsRecomp=new Set(recomps.map(r=>normExe(r.caminho)));
+ const base=[...locais,...recomps,...manuais().filter(m=>!pathsRecomp.has(normExe(m.caminho)))];$("aviso").textContent="";cache.clear();
  base.forEach(j=>{if(j.caminho)j.disco=j.caminho.slice(0,2).toUpperCase()});
  await mostrar(base);
+ window.autoArteRecomps?.(todos);
  manuais().filter(m=>m.bytes==null).forEach(m=>invoke("medir_jogo",{caminho:m.caminho}).then(r=>{localStorage.manuais=JSON.stringify(manuais().map(x=>x.chave===m.chave?{...x,bytes:r.bytes,pasta:r.pasta}:x));base.filter(x=>x.chave===m.chave).forEach(x=>{x.bytes=r.bytes;x.pasta=r.pasta});const t=todos.find(x=>x.chave===m.chave);if(t){t.bytes=r.bytes;t.pasta=r.pasta;if(lista[sel]===t)escolher(sel)}}).catch(()=>{}));
  const rs=await Promise.allSettled([localStorage.chave?invoke("possuidos",{chave:localStorage.chave}):[],invoke("conta_epic"),invoke("conta_gog")]),erros=[];
  rs.forEach(r=>r.status==="fulfilled"?misturar(base,r.value):String(r.reason).includes("não conectada")||erros.push(r.reason));
@@ -554,18 +665,33 @@ $("nav-epic").onclick=e=>{e.preventDefault();invoke("abrir",{url:"https://www.ep
 $("ok-epic").onclick=()=>invoke("epic_codigo",{codigo:$("cod-epic").value}).then(()=>{$("cod-epic").value="";conectou()}).catch(e=>$("aviso").textContent=e);
 contas();
 $("salvar").onclick=()=>{const v=$("chave").value.trim();if(v)localStorage.chave=v;carregar()};
-function toast(m){const t=$("toast");t.textContent=m;t.hidden=!m;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,6000)}
+function toast(m){const t=$("toast");clearTimeout(toast.t);clearTimeout(toast.h);if(!m){t.classList.remove("vis");toast.h=setTimeout(()=>t.hidden=true,300);return}t.textContent=m;t.hidden=false;requestAnimationFrame(()=>t.classList.add("vis"));toast.t=setTimeout(()=>{t.classList.remove("vis");toast.h=setTimeout(()=>t.hidden=true,300)},6000)}
 // Nome a partir do .exe: "NoRestForTheWicked.exe" vira "No Rest For The Wicked"
 function nomeDoExe(c){const p=c.split(/[\\/]/),stem=p.pop().replace(/\.exe$/i,""),pai=p.pop()||"";let n=/^(game|launcher|start|play|client|app|main)$/i.test(stem)?pai:stem;n=n.replace(/[-_.](win64|win32|shipping|x64|x86|dx11|dx12)\b/gi,"").replace(/[_.\-]+/g," ").replace(/([a-z\d])([A-Z])/g,"$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g,"$1 $2").trim();return n||stem}
-async function adicionarManual(nome,caminho){
- caminho=caminho.trim().replace(/^"|"$/g,"");nome=(nome||"").trim()||nomeDoExe(caminho);
- if(!caminho.toLowerCase().endsWith(".exe"))throw "Use o arquivo .exe do jogo, não a pasta";
- if(manuais().some(m=>m.caminho.toLowerCase()===caminho.toLowerCase()))throw nome+" já está na biblioteca";
- const med=await invoke("medir_jogo",{caminho});
- localStorage.manuais=JSON.stringify([...manuais(),{chave:"manual:"+Date.now()+Math.random().toString(36).slice(2,6),nome,caminho,launcher:"Manual",instalado:true,bytes:med.bytes,pasta:med.pasta}]);
- return nome;
+async function adicionarManual(nome,caminho,tipoOpt,consoleOpt){
+ caminho=caminho.trim().replace(/^"|"$/g,"");
+ const info=await invoke("recomp_inspecionar",{caminho});
+ const finalExe=info.caminho||caminho;
+ if(manuais().some(m=>m.caminho.toLowerCase()===finalExe.toLowerCase()))throw (info.nome||nomeDoExe(finalExe))+" já está na biblioteca";
+ const ehRecomp=tipoOpt==="Recomp"||(!tipoOpt&&info.is_recomp);
+ const finalNome=(nome||"").trim()||info.nome||nomeDoExe(finalExe);
+ const item={
+  chave:(ehRecomp?"recomp:":"manual:")+Date.now()+Math.random().toString(36).slice(2,6),
+  nome:finalNome,caminho:finalExe,launcher:ehRecomp?"Recomp":"Manual",instalado:true,
+  bytes:info.bytes,pasta:info.pasta,origem:"manual"
+ };
+ if(ehRecomp){
+  item.console=(consoleOpt||"").trim()||info.console||"PC Port";
+  if(info.repo)item.repo=info.repo;
+  if(info.mods_url)item.mods_url=info.mods_url;
+  if(info.mods_pasta)item.mods_pasta=info.mods_pasta;
+  if(info.local_capa)item.local_capa=info.local_capa;
+  if(info.local_hero)item.local_hero=info.local_hero;
+ }
+ localStorage.manuais=JSON.stringify([...manuais(),item]);
+ return finalNome+(ehRecomp?" (Recomp)":"");
 }
-$("add").onclick=()=>adicionarManual($("mnome").value,$("mexe").value).then(n=>{$("mnome").value=$("mexe").value="";$("aviso").textContent=n+" adicionado!";carregar()}).catch(e=>$("aviso").textContent=e);
+$("add").onclick=()=>adicionarManual($("mnome").value,$("mexe").value,$("mtipo").value,$("mconsole").value).then(n=>{$("mnome").value=$("mexe").value=$("mconsole").value="";$("aviso").textContent=n+" adicionado!";carregar()}).catch(e=>$("aviso").textContent=e);
 window.arrastando=on=>$("soltar").hidden=!on;
 window.soltarArquivos=async paths=>{$("soltar").hidden=true;const ok=[],erros=[];for(const p of paths){try{ok.push(await adicionarManual("",p))}catch(e){erros.push(e)}}toast([ok.length?"Adicionado: "+ok.join(", "):"",...erros].filter(Boolean).join(" · "));if(ok.length)carregar()};
 document.querySelectorAll("header button,#play,#ler,#painel button").forEach(b=>{b.onmousemove=paralaxe;b.onmouseleave=()=>["--rx","--ry"].forEach(p=>b.style.removeProperty(p))});

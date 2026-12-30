@@ -214,3 +214,69 @@ pub fn arte_limpar(chave: String) -> Result<(), String> {
     m.remove(&chave);
     gravar_mapa(&m)
 }
+
+// Busca capa/hero/logo automaticamente (SteamGridDB -> arquivos locais na pasta)
+#[tauri::command(async)]
+pub fn auto_arte(chave: String, nome: String, local_capa: Option<String>, local_hero: Option<String>) -> Value {
+    let mapa = ler_mapa();
+    if let Some(ex) = mapa.get(&chave).and_then(|v| v.as_object()) {
+        if ex.get("capa").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+            return Value::Object(ex.clone());
+        }
+    }
+
+    let mut out = json!({});
+    let norm = |s: &str| -> String {
+        s.chars().filter(|c| c.is_ascii_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
+    };
+
+    if chave_sgdb().is_some() && !nome.trim().is_empty() {
+        if let Ok(j) = sgdb_get(&format!("/search/autocomplete/{}", encode(nome.trim()))) {
+            let alvo = norm(&nome);
+            let gid = j["data"].as_array().and_then(|arr| {
+                arr.iter()
+                    .find(|g| norm(g["name"].as_str().unwrap_or("")) == alvo)
+                    .or_else(|| arr.first())
+                    .and_then(|g| g["id"].as_u64())
+            });
+            if let Some(id) = gid {
+                for (tipo, path) in [
+                    ("capa", format!("/grids/game/{id}?dimensions=600x900&types=static&limit=4")),
+                    ("hero", format!("/heroes/game/{id}?limit=4")),
+                    ("logo", format!("/logos/game/{id}?limit=4")),
+                ] {
+                    if let Ok(res) = sgdb_get(&path) {
+                        if let Some(url) = res["data"].as_array().and_then(|a| a.first()).and_then(|i| i["url"].as_str()) {
+                            if let Ok(saved) = arte_definir(chave.clone(), tipo.into(), url.into()) {
+                                if !saved.is_empty() {
+                                    out[tipo] = Value::String(saved);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if out.get("capa").is_none() {
+        if let Some(lc) = local_capa.filter(|s| !s.trim().is_empty()) {
+            if let Ok(saved) = arte_definir(chave.clone(), "capa".into(), lc) {
+                if !saved.is_empty() {
+                    out["capa"] = Value::String(saved);
+                }
+            }
+        }
+    }
+    if out.get("hero").is_none() {
+        if let Some(lh) = local_hero.filter(|s| !s.trim().is_empty()) {
+            if let Ok(saved) = arte_definir(chave, "hero".into(), lh) {
+                if !saved.is_empty() {
+                    out["hero"] = Value::String(saved);
+                }
+            }
+        }
+    }
+
+    out
+}
